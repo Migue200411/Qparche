@@ -70,7 +70,6 @@ const App: React.FC = () => {
         </main>
         <Footer />
         <FloatingWhatsapp />
-        <StickyCTA />
       </div>
     </Router>
   );

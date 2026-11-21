@@ -27,7 +27,18 @@ const Catalog: React.FC<CatalogProps> = ({ category, subset }) => {
     if (p.category !== category) return false;
     if (isF1) {
       if (!p.id.startsWith('f')) return false;
-      if (selectedTeam && p.id !== selectedTeam) return false;
+      if (selectedTeam) {
+        if (selectedTeam === 'f6') {
+          return p.id === 'f6' || p.id === 'f13';
+        }
+        if (selectedTeam === 'f4') {
+          return p.id === 'f4' || p.id === 'f14';
+        }
+        if (selectedTeam === 'f11') {
+          return p.id === 'f11' || p.id === 'f15';
+        }
+        return p.id === selectedTeam;
+      }
       return true;
     } else {
       return !p.id.startsWith('f');
@@ -73,21 +84,21 @@ const Catalog: React.FC<CatalogProps> = ({ category, subset }) => {
           ></div>
           <div className="max-w-7xl mx-auto text-center relative z-10">
             <span className="inline-flex items-center gap-1.5 bg-white/10 backdrop-blur-sm text-white/80 font-bold tracking-widest uppercase text-[9px] sm:text-[10px] px-4 py-1.5 rounded-full mb-4 sm:mb-5 border border-white/15">
-              Colección F1
+              Colección F1 2026
             </span>
             <h1 className="text-[2.5rem] md:text-7xl font-display font-black mb-4 text-white leading-tight italic uppercase">
               Fórmula <span className="transition-colors duration-500" style={{ color: accentColor }}>1</span>
             </h1>
             <p className="text-slate-300 text-xs sm:text-lg font-medium max-w-2xl mx-auto leading-relaxed mb-4 sm:mb-2 opacity-80">
               {selectedTeam
-                ? `Sublimación full color estilo ${activeTeam?.name}. Incluye personalización de nombre y número. Precio final: $55.000.`
+                ? `Sublimación full color estilo ${activeTeam?.name}. Incluye personalización de nombre y número. Precio final: $70.000.`
                 : 'Diseñada para fans que saben lo que quieren. Full color, personalizable, hecha a pedido en Barranquilla.'
               }
             </p>
             {!selectedTeam && (
               <div className="mt-4 flex justify-center gap-2 sm:gap-3 flex-wrap px-4">
-                <span className="inline-block px-3 py-1 bg-white/5 border border-white/10 rounded-full text-slate-400 text-[10px] sm:text-sm font-bold uppercase tracking-tight">11 Escuderías</span>
-                <span className="inline-block px-3 py-1 bg-white/5 border border-white/10 rounded-full text-slate-400 text-[10px] sm:text-sm font-bold uppercase tracking-tight">$55.000 · Precio final</span>
+                <span className="inline-block px-3 py-1 bg-white/5 border border-white/10 rounded-full text-slate-400 text-[10px] sm:text-sm font-bold uppercase tracking-tight">{Object.keys(teamColors).length} Modelos F1</span>
+                <span className="inline-block px-3 py-1 bg-white/5 border border-white/10 rounded-full text-slate-400 text-[10px] sm:text-sm font-bold uppercase tracking-tight">$70.000 · Precio final</span>
                 <span className="inline-block px-3 py-1 bg-[#E10600]/10 border border-[#E10600]/20 rounded-full text-[#E10600] text-[10px] sm:text-sm font-bold uppercase tracking-tight italic">Personalización Incluida</span>
               </div>
             )}
@@ -180,7 +191,7 @@ const Catalog: React.FC<CatalogProps> = ({ category, subset }) => {
                 <p className="text-slate-400 font-medium text-sm">Sube tu imagen o idea personalizada.</p>
               </div>
               <div>
-                <div className="text-white font-black text-2xl mb-4">$60.000</div>
+                <div className="text-white font-black text-2xl mb-4">$75.000</div>
                 <div className="w-full py-3 bg-white text-slate-900 rounded-xl font-bold text-center group-hover:bg-gradient-to-r group-hover:from-orange-500 group-hover:to-amber-500 group-hover:text-white transition-all shadow-sm">
                   Crear Ahora
                 </div>

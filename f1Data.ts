@@ -13,12 +13,16 @@ export const teamColors: Record<string, { name: string; primary: string; seconda
     f10: { name: 'Audi', primary: '#E10600', secondary: '#ffffff', bgFrom: '#1c0404', bgTo: '#3b0a0a', glowColor: 'rgba(225,6,0,0.15)' },
     f11: { name: 'Cadillac', primary: '#000000', secondary: '#da291c', bgFrom: '#000000', bgTo: '#1a1a1a', glowColor: 'rgba(218,41,28,0.15)' },
     f12: { name: 'Renault 2004', primary: '#0090FF', secondary: '#FFD700', bgFrom: '#0c1e3a', bgTo: '#1e3a5f', glowColor: 'rgba(0,144,255,0.15)' },
+    f13: { name: 'Mercedes Blanca', primary: '#00D2BE', secondary: '#ffffff', bgFrom: '#021f1c', bgTo: '#0c3831', glowColor: 'rgba(0,210,190,0.2)' },
+    f14: { name: 'Ferrari HP', primary: '#dc2626', secondary: '#ffffff', bgFrom: '#1c0505', bgTo: '#450a0a', glowColor: 'rgba(220,38,38,0.18)' },
+    f15: { name: 'Cadillac Gold', primary: '#D4AF37', secondary: '#000000', bgFrom: '#141108', bgTo: '#2e250f', glowColor: 'rgba(212,175,55,0.25)' },
 };
 
 export const f1Gallery = (teamSlug: string, productImage: string): GalleryImage[] => {
     const ext = (slug: string, side: 'frontal' | 'trasera') => {
         if (slug === 'redbull' && side === 'trasera') return 'png';
         if (slug === 'redbull-2026' && side === 'trasera') return 'png';
+        if (slug === 'cadillac-gold' && side === 'frontal') return 'png';
         return 'jpg';
     };
 
@@ -30,16 +34,19 @@ export const f1Gallery = (teamSlug: string, productImage: string): GalleryImage[
 };
 
 export const f1Products: Product[] = [
-    { id: 'f1', category: 'deportiva', name: 'F1 Haas', price: 55000, image: '/images/f1_haas_new.png', gallery: f1Gallery('haas', '/images/f1_haas_new.png'), description: 'Sublimación full color. Nombre y número incluidos. Hecha a pedido, tallas S–XXL.' },
-    { id: 'f2', category: 'deportiva', name: 'F1 Alpine', price: 55000, image: '/images/f1_alpine_new.png', gallery: f1Gallery('alpine', '/images/f1_alpine_new.png'), description: 'Sublimación full color. Nombre y número incluidos. Hecha a pedido, tallas S–XXL.' },
-    { id: 'f3', category: 'deportiva', name: 'F1 Aston Martin', price: 55000, image: '/images/f1_aston_martin_new.png', gallery: f1Gallery('aston-martin', '/images/f1_aston_martin_new.png'), description: 'Sublimación full color. Nombre y número incluidos. Hecha a pedido, tallas S–XXL.' },
-    { id: 'f4', category: 'deportiva', name: 'F1 Ferrari', price: 55000, image: '/images/f1_ferrari_new.png', gallery: f1Gallery('ferrari', '/images/f1_ferrari_new.png'), description: 'Sublimación full color. Nombre y número incluidos. Hecha a pedido, tallas S–XXL.' },
-    { id: 'f5', category: 'deportiva', name: 'F1 McLaren', price: 55000, image: '/images/f1_mclaren_new.png', gallery: f1Gallery('mclaren', '/images/f1_mclaren_new.png'), description: 'Sublimación full color. Nombre y número incluidos. Hecha a pedido, tallas S–XXL.' },
-    { id: 'f6', category: 'deportiva', name: 'F1 Mercedes', price: 55000, image: '/images/Mercedes.jpeg', gallery: f1Gallery('mercedes', '/images/Mercedes.jpeg'), description: 'Sublimación full color. Nombre y número incluidos. Hecha a pedido, tallas S–XXL.' },
-    { id: 'f7', category: 'deportiva', name: 'F1 Red Bull ', price: 55000, image: '/images/Red Bull.jpeg', gallery: f1Gallery('redbull', '/images/Red Bull.jpeg'), description: 'Sublimación full color. Nombre y número incluidos. Hecha a pedido, tallas S–XXL.' },
-    { id: 'f8', category: 'deportiva', name: 'F1 Stake', price: 55000, image: '/images/f1_stake_new.png', gallery: f1Gallery('stake', '/images/f1_stake_new.png'), description: 'Sublimación full color. Nombre y número incluidos. Hecha a pedido, tallas S–XXL.' },
-    { id: 'f9', category: 'deportiva', name: 'F1 Williams', price: 55000, image: '/images/f1_williams_new.png', gallery: f1Gallery('williams', '/images/f1_williams_new.png'), description: 'Sublimación full color. Nombre y número incluidos. Hecha a pedido, tallas S–XXL.' },
-    { id: 'f10', category: 'deportiva', name: 'F1 Audi', price: 55000, image: '/images/f1_audi_new.png', gallery: f1Gallery('audi', '/images/f1_audi_new.png'), description: 'Sublimación full color. Nombre y número incluidos. Hecha a pedido, tallas S–XXL.' },
-    { id: 'f11', category: 'deportiva', name: 'F1 Cadillac', price: 55000, image: '/images/f1_cadillac_new.png', gallery: f1Gallery('cadillac', '/images/f1_cadillac_new.png'), description: 'Sublimación full color. Nombre y número incluidos. Hecha a pedido, tallas S–XXL.' },
-    { id: 'f12', category: 'deportiva', name: 'F1 Renault 2004', price: 55000, image: '/images/f1_renault_2004_new.jpg', gallery: f1Gallery('renault-2004', '/images/f1_renault_2004_new.jpg'), description: 'Sublimación full color. Nombre y número incluidos. Hecha a pedido, tallas S–XXL.' },
+    { id: 'f1', category: 'deportiva', name: 'F1 Haas', price: 70000, image: '/images/f1_haas_new.png', gallery: f1Gallery('haas', '/images/f1_haas_new.png'), description: 'Sublimación full color. Nombre y número incluidos. Hecha a pedido, tallas S–XXL.' },
+    { id: 'f2', category: 'deportiva', name: 'F1 Alpine', price: 70000, image: '/images/f1_alpine_new.png', gallery: f1Gallery('alpine', '/images/f1_alpine_new.png'), description: 'Sublimación full color. Nombre y número incluidos. Hecha a pedido, tallas S–XXL.' },
+    { id: 'f3', category: 'deportiva', name: 'F1 Aston Martin', price: 70000, image: '/images/f1_aston_martin_new.png', gallery: f1Gallery('aston-martin', '/images/f1_aston_martin_new.png'), description: 'Sublimación full color. Nombre y número incluidos. Hecha a pedido, tallas S–XXL.' },
+    { id: 'f4', category: 'deportiva', name: 'F1 Ferrari', price: 70000, image: '/images/f1_ferrari_new.png', gallery: f1Gallery('ferrari', '/images/f1_ferrari_new.png'), description: 'Sublimación full color. Nombre y número incluidos. Hecha a pedido, tallas S–XXL.' },
+    { id: 'f5', category: 'deportiva', name: 'F1 McLaren', price: 70000, image: '/images/f1_mclaren_new.png', gallery: f1Gallery('mclaren', '/images/f1_mclaren_new.png'), description: 'Sublimación full color. Nombre y número incluidos. Hecha a pedido, tallas S–XXL.' },
+    { id: 'f6', category: 'deportiva', name: 'F1 Mercedes', price: 70000, image: '/images/Mercedes.jpeg', gallery: f1Gallery('mercedes', '/images/Mercedes.jpeg'), description: 'Sublimación full color. Nombre y número incluidos. Hecha a pedido, tallas S–XXL.' },
+    { id: 'f7', category: 'deportiva', name: 'F1 Red Bull ', price: 70000, image: '/images/Red Bull.jpeg', gallery: f1Gallery('redbull', '/images/Red Bull.jpeg'), description: 'Sublimación full color. Nombre y número incluidos. Hecha a pedido, tallas S–XXL.' },
+    { id: 'f8', category: 'deportiva', name: 'F1 Stake', price: 70000, image: '/images/f1_stake_new.png', gallery: f1Gallery('stake', '/images/f1_stake_new.png'), description: 'Sublimación full color. Nombre y número incluidos. Hecha a pedido, tallas S–XXL.' },
+    { id: 'f9', category: 'deportiva', name: 'F1 Williams', price: 70000, image: '/images/f1_williams_new.png', gallery: f1Gallery('williams', '/images/f1_williams_new.png'), description: 'Sublimación full color. Nombre y número incluidos. Hecha a pedido, tallas S–XXL.' },
+    { id: 'f10', category: 'deportiva', name: 'F1 Audi', price: 70000, image: '/images/f1_audi_new.png', gallery: f1Gallery('audi', '/images/f1_audi_new.png'), description: 'Sublimación full color. Nombre y número incluidos. Hecha a pedido, tallas S–XXL.' },
+    { id: 'f11', category: 'deportiva', name: 'F1 Cadillac', price: 70000, image: '/images/f1_cadillac_new.png', gallery: f1Gallery('cadillac', '/images/f1_cadillac_new.png'), description: 'Sublimación full color. Nombre y número incluidos. Hecha a pedido, tallas S–XXL.' },
+    { id: 'f12', category: 'deportiva', name: 'F1 Renault 2004', price: 70000, image: '/images/f1_renault_2004_new.jpg', gallery: f1Gallery('renault-2004', '/images/f1_renault_2004_new.jpg'), description: 'Sublimación full color. Nombre y número incluidos. Hecha a pedido, tallas S–XXL.' },
+    { id: 'f13', category: 'deportiva', name: 'F1 Mercedes Blanca', price: 70000, image: '/images/f1/mercedes-blanca-frontal.jpg', gallery: f1Gallery('mercedes-blanca', '/images/f1/mercedes-blanca-producto.jpg'), description: 'Sublimación full color. Edición Especial Mercedes Blanca. Nombre y número incluidos. Hecha a pedido, tallas S–XXL.' },
+    { id: 'f14', category: 'deportiva', name: 'F1 Ferrari HP', price: 70000, image: '/images/f1/ferrari-hp-frontal.jpg', gallery: f1Gallery('ferrari-hp', '/images/f1/ferrari-hp-producto.jpg'), description: 'Sublimación full color. Edición Especial Ferrari HP Roja y Blanca. Nombre y número incluidos. Hecha a pedido, tallas S–XXL.' },
+    { id: 'f15', category: 'deportiva', name: 'F1 Cadillac Gold', price: 70000, image: '/images/f1/cadillac-gold-frontal.png', gallery: f1Gallery('cadillac-gold', '/images/f1/cadillac-gold-producto.jpg'), description: 'Sublimación full color. Edición Especial Cadillac F1 Black & Gold (#11 Checo o personalizable). Hecha a pedido, tallas S–XXL.' },
 ];
