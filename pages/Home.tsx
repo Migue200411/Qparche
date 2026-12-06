@@ -1,7 +1,8 @@
 import React, { useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, MessageCircle, ArrowUpRight, ZoomIn } from 'lucide-react';
+import { ArrowRight, MessageCircle, ArrowUpRight, ZoomIn, Sparkles } from 'lucide-react';
 import ImageViewer from '../components/ImageViewer';
+import ShirtAssistant from '../components/ShirtAssistant';
 
 const waNumber = '573004945790';
 const waLink = `https://wa.me/${waNumber}?text=${encodeURIComponent("Hola Q'Parche, quiero hacer un pedido de camiseta.")}`;
@@ -369,6 +370,36 @@ const Home: React.FC = () => {
             </Link>
           </div>
 
+        </div>
+      </section>
+
+      {/* ══════════════════════════════════════════════════════
+          SECCIÓN IA — ENCUENTRA TU CAMISETA CON IA
+      ══════════════════════════════════════════════════════ */}
+      <section
+        id="encuentra-tu-camiseta"
+        className="py-16 sm:py-20 border-b border-white/[0.08] bg-[#0b0f17] relative overflow-hidden"
+      >
+        <div
+          className="absolute top-0 right-1/3 w-[480px] h-[360px] rounded-full blur-[140px] pointer-events-none opacity-25"
+          style={{ backgroundColor: 'rgba(225, 6, 0, 0.14)' }}
+        />
+
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+          <div className="text-left mb-8 sm:mb-10">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-[0.22em] text-[#E10600] bg-[#E10600]/10 border border-[#E10600]/25 mb-3">
+              <Sparkles className="w-3.5 h-3.5" />
+              ASISTENTE COMERCIAL
+            </div>
+            <h2 className="font-display font-black text-2xl sm:text-4xl text-white italic uppercase tracking-tight mb-2">
+              ENCUENTRA TU CAMISETA CON IA.
+            </h2>
+            <p className="text-slate-400 text-sm sm:text-base font-medium max-w-2xl">
+              Cuéntale tus gustos, equipo, talla y presupuesto para recomendarte modelos reales del catálogo y preparar tu mensaje por WhatsApp.
+            </p>
+          </div>
+
+          <ShirtAssistant />
         </div>
       </section>
 

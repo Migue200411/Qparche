@@ -111,10 +111,13 @@ Colores: ${colors}`;
 
   try {
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent?key=${apiKey}`,
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'User-Agent': 'aistudio-build',
+        },
         body: JSON.stringify({
           contents: [
             { role: 'user', parts: [{ text: userPrompt }] },
@@ -123,7 +126,6 @@ Colores: ${colors}`;
             parts: [{ text: SYSTEM_PROMPT }],
           },
           generationConfig: {
-            temperature: 0.85,
             maxOutputTokens: 2000,
             responseMimeType: 'application/json',
           },

@@ -1,0 +1,732 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  Sparkles,
+  Send,
+  Loader2,
+  MessageCircle,
+  CheckCircle2,
+  RotateCcw,
+  ClipboardCheck,
+  AlertCircle,
+  ArrowLeft,
+  ExternalLink,
+  ShoppingBag,
+} from 'lucide-react';
+import {
+  ALL_CATALOG_ITEMS,
+  CATALOG_BY_ID,
+  STORE_CONFIG,
+  CatalogItem,
+} from '../data/storeCatalog';
+
+interface ChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  recommendedProductIds?: string[];
+  needsSellerConfirmation?: string[];
+}
+
+interface CollectedPreferences {
+  purpose: 'personal' | 'regalo' | null;
+  teamOrStyle: string | null;
+  size: 'S' | 'M' | 'L' | 'XL' | 'XXL' | null;
+  budget: string | null;
+  customization: string | null;
+  notes: string | null;
+}
+
+interface ShirtAssistantProps {
+  compact?: boolean;
+  onNavigateAway?: () => void;
+}
+
+const INITIAL_SUGGESTIONS = [
+  'Es para uso personal',
+  'Es para un regalo',
+  'Me gusta Ferrari o Red Bull',
+  'Quiero diseño personalizado ($75.000)',
+];
+
+const INITIAL_MESSAGE: ChatMessage = {
+  id: 'welcome',
+  role: 'assistant',
+  content:
+    "¡Hola! Soy el asesor de Q'Parche. Te ayudo a encontrar tu camiseta ideal según tu estilo, talla y presupuesto. Para empezar: ¿es para uso personal o regalo, y qué escudería de F1 o estilo te llama más la atención?",
+};
+
+const MAX_INPUT_CHARS = 500;
+
+const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
+  compact = false,
+  onNavigateAway,
+}) => {
+  const [messages, setMessages] = useState<ChatMessage[]>([INITIAL_MESSAGE]);
+  const [input, setInput] = useState('');
+  const [honeypot, setHoneypot] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [suggestedReplies, setSuggestedReplies] = useState<string[]>(INITIAL_SUGGESTIONS);
+  const [readyToFinalize, setReadyToFinalize] = useState(false);
+  const [showSummary, setShowSummary] = useState(false);
+
+  const [preferences, setPreferences] = useState<CollectedPreferences>({
+    purpose: null,
+    teamOrStyle: null,
+    size: null,
+    budget: null,
+    customization: null,
+    notes: null,
+  });
+
+  // Editable summary fields
+  const [selectedProductId, setSelectedProductId] = useState<string>('');
+  const [summarySize, setSummarySize] = useState<string>('Por confirmar con el vendedor');
+  const [summaryPurpose, setSummaryPurpose] = useState<string>('Por definir');
+  const [summaryTeamStyle, setSummaryTeamStyle] = useState<string>('');
+  const [summaryBudget, setSummaryBudget] = useState<string>('');
+  const [summaryCustomization, setSummaryCustomization] = useState<string>('');
+  const [customerName, setCustomerName] = useState<string>('');
+  const [customerCity, setCustomerCity] = useState<string>('');
+  const [summaryNotes, setSummaryNotes] = useState<string>('');
+  const [sellerConfirmations, setSellerConfirmations] = useState<string[]>([
+    'Confirmar disponibilidad de confección, fecha de entrega y medidas de talla con el vendedor.',
+  ]);
+
+  const chatScrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (chatScrollRef.current && !showSummary) {
+      chatScrollRef.current.scrollTop = chatScrollRef.current.scrollHeight;
+    }
+  }, [messages, loading, showSummary]);
+
+  const syncSummaryFromPreferences = (
+    prefs: CollectedPreferences,
+    recommendedIds: string[],
+    confirmations: string[]
+  ) => {
+    setPreferences(prefs);
+    if (recommendedIds.length > 0 && !selectedProductId) {
+      setSelectedProductId(recommendedIds[0]);
+    }
+    if (prefs.size) setSummarySize(prefs.size);
+    if (prefs.purpose === 'personal') setSummaryPurpose('Uso personal');
+    if (prefs.purpose === 'regalo') setSummaryPurpose('Regalo');
+    if (prefs.teamOrStyle) setSummaryTeamStyle(prefs.teamOrStyle);
+    if (prefs.budget) setSummaryBudget(prefs.budget);
+    if (prefs.customization) setSummaryCustomization(prefs.customization);
+    if (prefs.notes) setSummaryNotes(prefs.notes);
+    if (confirmations.length > 0) {
+      setSellerConfirmations(confirmations);
+    }
+  };
+
+  const handleSelectProduct = (productId: string) => {
+    setSelectedProductId(productId);
+    const product = CATALOG_BY_ID[productId];
+    if (product && !summaryTeamStyle) {
+      setSummaryTeamStyle(product.team);
+    }
+  };
+
+  const sendMessage = async (rawText: string) => {
+    const trimmed = rawText.trim();
+    if (!trimmed || loading) return;
+    if (trimmed.length > MAX_INPUT_CHARS) {
+      setError(`El mensaje no puede superar los ${MAX_INPUT_CHARS} caracteres.`);
+      return;
+    }
+
+    const userMsg: ChatMessage = {
+      id: `user-${Date.now()}`,
+      role: 'user',
+      content: trimmed,
+    };
+
+    const nextMessages = [...messages, userMsg];
+    setMessages(nextMessages);
+    setInput('');
+    setError(null);
+    setLoading(true);
+
+    try {
+      // Exclude static welcome greeting when sending user/assistant turns if only welcome existed
+      const apiMessages = nextMessages
+        .filter((m) => m.id !== 'welcome')
+        .map((m) => ({
+          role: m.role,
+          content: m.content,
+        }));
+
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messages: apiMessages,
+          website: honeypot,
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        setError(data?.error || 'No se pudo consultar el asistente en este momento.');
+        setLoading(false);
+        return;
+      }
+
+      const recommendedIds = Array.isArray(data.recommendedProductIds)
+        ? (data.recommendedProductIds as string[]).filter((id) => Boolean(CATALOG_BY_ID[id]))
+        : [];
+      const confirmations = Array.isArray(data.needsSellerConfirmation)
+        ? (data.needsSellerConfirmation as string[])
+        : [];
+
+      const assistantMsg: ChatMessage = {
+        id: `assistant-${Date.now()}`,
+        role: 'assistant',
+        content:
+          typeof data.reply === 'string' && data.reply.trim()
+            ? data.reply
+            : 'Cuéntame un poco más sobre tus gustos y talla para recomendarte una opción.',
+        recommendedProductIds: recommendedIds,
+        needsSellerConfirmation: confirmations,
+      };
+
+      setMessages((prev) => [...prev, assistantMsg]);
+
+      if (Array.isArray(data.suggestedReplies) && data.suggestedReplies.length > 0) {
+        setSuggestedReplies(data.suggestedReplies);
+      }
+
+      if (data.collectedPreferences) {
+        const merged: CollectedPreferences = {
+          purpose: data.collectedPreferences.purpose ?? preferences.purpose,
+          teamOrStyle: data.collectedPreferences.teamOrStyle ?? preferences.teamOrStyle,
+          size: data.collectedPreferences.size ?? preferences.size,
+          budget: data.collectedPreferences.budget ?? preferences.budget,
+          customization:
+            data.collectedPreferences.customization ?? preferences.customization,
+          notes: data.collectedPreferences.notes ?? preferences.notes,
+        };
+        syncSummaryFromPreferences(merged, recommendedIds, confirmations);
+      } else if (recommendedIds.length > 0) {
+        syncSummaryFromPreferences(preferences, recommendedIds, confirmations);
+      }
+
+      if (data.readyToFinalize) {
+        setReadyToFinalize(true);
+      }
+    } catch {
+      setError('No pudimos conectarnos con el servidor del asistente. Verifica tu conexión.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    void sendMessage(input);
+  };
+
+  const handleReset = () => {
+    setMessages([INITIAL_MESSAGE]);
+    setInput('');
+    setError(null);
+    setSuggestedReplies(INITIAL_SUGGESTIONS);
+    setReadyToFinalize(false);
+    setShowSummary(false);
+    setSelectedProductId('');
+    setSummarySize('Por confirmar con el vendedor');
+    setSummaryPurpose('Por definir');
+    setSummaryTeamStyle('');
+    setSummaryBudget('');
+    setSummaryCustomization('');
+    setCustomerName('');
+    setCustomerCity('');
+    setSummaryNotes('');
+    setPreferences({
+      purpose: null,
+      teamOrStyle: null,
+      size: null,
+      budget: null,
+      customization: null,
+      notes: null,
+    });
+  };
+
+  const chosenProduct: CatalogItem | undefined = selectedProductId
+    ? CATALOG_BY_ID[selectedProductId]
+    : undefined;
+
+  const buildWhatsappMessage = (): string => {
+    const lines: string[] = [
+      "Hola Q'Parche, armé mi solicitud con el asistente web:",
+      '',
+      `Producto: ${
+        chosenProduct
+          ? `${chosenProduct.name} ($${chosenProduct.priceCop.toLocaleString('es-CO')} COP)`
+          : 'Por definir con el vendedor'
+      }`,
+      `Talla: ${summarySize || 'Por confirmar con el vendedor'}`,
+      `Uso: ${summaryPurpose || 'Por definir'}`,
+      `Escudería / estilo preferido: ${summaryTeamStyle || 'No especificado'}`,
+      `Presupuesto aproximado: ${summaryBudget || 'No especificado'}`,
+      `Personalización (nombre y número): ${summaryCustomization || 'Por definir'}`,
+    ];
+
+    if (customerName.trim()) {
+      lines.push(`Nombre de contacto: ${customerName.trim()}`);
+    }
+    if (customerCity.trim()) {
+      lines.push(`Ciudad / barrio: ${customerCity.trim()}`);
+    }
+    if (summaryNotes.trim()) {
+      lines.push(`Notas adicionales: ${summaryNotes.trim()}`);
+    }
+
+    lines.push(
+      '',
+      'Solicito confirmación de disponibilidad, tiempo de confección y entrega.'
+    );
+
+    return lines.join('\n');
+  };
+
+  const whatsappUrl = `https://wa.me/${STORE_CONFIG.whatsappNumber}?text=${encodeURIComponent(
+    buildWhatsappMessage()
+  )}`;
+
+  const hasUserMessages = messages.some((m) => m.role === 'user');
+
+  return (
+    <div className="rounded-3xl border border-white/10 bg-[#121722] shadow-[0_20px_60px_rgba(0,0,0,0.55)] overflow-hidden flex flex-col">
+      {/* Header del Asistente */}
+      <div className="px-4 sm:px-6 py-4 bg-gradient-to-r from-[#181f2e] via-[#141a26] to-[#230c10] border-b border-white/[0.08] flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 rounded-2xl bg-[#E10600]/15 border border-[#E10600]/35 flex items-center justify-center shrink-0">
+            <Sparkles className="w-5 h-5 text-[#E10600]" />
+          </div>
+          <div className="min-w-0">
+            <h3 className="font-display font-black text-white text-sm sm:text-base uppercase italic tracking-tight truncate">
+              Asesor Q&apos;Parche IA
+            </h3>
+            <p className="text-[11px] sm:text-xs text-slate-400 font-medium truncate">
+              Recomendaciones reales del catálogo · Barranquilla
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          {hasUserMessages && !showSummary && (
+            <button
+              type="button"
+              onClick={() => setShowSummary(true)}
+              className={`px-3 py-2 rounded-xl text-xs font-black uppercase italic tracking-wide flex items-center gap-1.5 transition-all ${
+                readyToFinalize
+                  ? 'bg-[#E10600] text-white shadow-[0_4px_16px_rgba(225,6,0,0.4)] hover:bg-red-600'
+                  : 'bg-white/10 text-white hover:bg-white/15 border border-white/10'
+              }`}
+            >
+              <ClipboardCheck className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Finalizar</span>
+              <span className="sm:hidden">Resumen</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={handleReset}
+            title="Reiniciar conversación"
+            className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border border-white/10 transition-colors"
+            aria-label="Reiniciar conversación"
+          >
+            <RotateCcw className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* Vista de Resumen Final */}
+      {showSummary ? (
+        <div className="p-4 sm:p-6 space-y-5 bg-[#0e121a]">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h4 className="font-display font-black text-lg sm:text-xl text-white uppercase italic">
+                Resumen de tu Solicitud
+              </h4>
+              <p className="text-xs text-slate-400">
+                Revisa o ajusta tus datos antes de abrir WhatsApp.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowSummary(false)}
+              className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-bold text-slate-300 border border-white/10 flex items-center gap-1.5"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              Volver al chat
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="sm:col-span-2">
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">
+                Camiseta del catálogo
+              </label>
+              <select
+                value={selectedProductId}
+                onChange={(e) => setSelectedProductId(e.target.value)}
+                className="w-full bg-[#121722] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#E10600]"
+              >
+                <option value="">Por definir con el vendedor</option>
+                {ALL_CATALOG_ITEMS.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name} — ${item.priceCop.toLocaleString('es-CO')} COP
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">
+                Talla deseada
+              </label>
+              <select
+                value={summarySize}
+                onChange={(e) => setSummarySize(e.target.value)}
+                className="w-full bg-[#121722] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#E10600]"
+              >
+                <option value="Por confirmar con el vendedor">
+                  Por confirmar con el vendedor
+                </option>
+                {STORE_CONFIG.availableSizes.map((s) => (
+                  <option key={s} value={s}>
+                    Talla {s}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">
+                Uso
+              </label>
+              <select
+                value={summaryPurpose}
+                onChange={(e) => setSummaryPurpose(e.target.value)}
+                className="w-full bg-[#121722] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#E10600]"
+              >
+                <option value="Por definir">Por definir</option>
+                <option value="Uso personal">Uso personal</option>
+                <option value="Regalo">Regalo</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">
+                Escudería / estilo preferido
+              </label>
+              <input
+                type="text"
+                value={summaryTeamStyle}
+                onChange={(e) => setSummaryTeamStyle(e.target.value)}
+                placeholder="Ej: Ferrari HP, Cadillac Gold..."
+                className="w-full bg-[#121722] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none focus:border-[#E10600]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">
+                Presupuesto aproximado
+              </label>
+              <input
+                type="text"
+                value={summaryBudget}
+                onChange={(e) => setSummaryBudget(e.target.value)}
+                placeholder="Ej: $70.000 COP"
+                className="w-full bg-[#121722] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none focus:border-[#E10600]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">
+                Personalización (nombre y número)
+              </label>
+              <input
+                type="text"
+                value={summaryCustomization}
+                onChange={(e) => setSummaryCustomization(e.target.value)}
+                placeholder="Ej: MIGUEL #11 (opcional)"
+                className="w-full bg-[#121722] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none focus:border-[#E10600]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">
+                Tu nombre (opcional)
+              </label>
+              <input
+                type="text"
+                value={customerName}
+                onChange={(e) => setCustomerName(e.target.value)}
+                placeholder="Si deseas compartirlo"
+                className="w-full bg-[#121722] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none focus:border-[#E10600]"
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">
+                Ciudad / barrio (opcional, para envío)
+              </label>
+              <input
+                type="text"
+                value={customerCity}
+                onChange={(e) => setCustomerCity(e.target.value)}
+                placeholder="Ej: Barranquilla, Soledad, Bogotá..."
+                className="w-full bg-[#121722] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none focus:border-[#E10600]"
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">
+                Notas adicionales (opcional)
+              </label>
+              <textarea
+                value={summaryNotes}
+                onChange={(e) => setSummaryNotes(e.target.value)}
+                placeholder="Comentarios sobre fecha deseada, medidas o diseño..."
+                rows={2}
+                className="w-full bg-[#121722] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none focus:border-[#E10600] resize-none"
+              />
+            </div>
+          </div>
+
+          {/* Aviso de confirmación */}
+          <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-200/90 space-y-1">
+            <p className="font-bold">Sujeto a confirmación del vendedor:</p>
+            <ul className="list-disc pl-4 space-y-0.5 text-[11px]">
+              {sellerConfirmations.map((note, idx) => (
+                <li key={idx}>{note}</li>
+              ))}
+              <li>
+                Este resumen no realiza compra ni reserva inventario hasta que el vendedor confirme por WhatsApp.
+              </li>
+            </ul>
+          </div>
+
+          <a
+            href={whatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full py-4 px-6 rounded-2xl bg-[#25D366] hover:bg-[#20ba59] text-slate-950 font-black uppercase italic tracking-wide text-sm sm:text-base flex items-center justify-center gap-2.5 shadow-[0_8px_25px_rgba(37,211,102,0.3)] transition-all hover:-translate-y-0.5"
+          >
+            <MessageCircle className="w-5 h-5" />
+            Enviar solicitud por WhatsApp
+            <ExternalLink className="w-4 h-4 opacity-75" />
+          </a>
+        </div>
+      ) : (
+        <>
+          {/* Historial de mensajes */}
+          <div
+            ref={chatScrollRef}
+            className={`p-4 sm:p-6 space-y-4 overflow-y-auto bg-[#0c1017]/60 ${
+              compact ? 'h-[360px] sm:h-[420px]' : 'h-[380px] sm:h-[440px]'
+            }`}
+          >
+            {messages.map((msg) => (
+              <div
+                key={msg.id}
+                className={`flex flex-col ${
+                  msg.role === 'user' ? 'items-end' : 'items-start'
+                }`}
+              >
+                <div
+                  className={`max-w-[90%] sm:max-w-[82%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+                    msg.role === 'user'
+                      ? 'bg-[#E10600] text-white font-semibold rounded-br-sm shadow-md'
+                      : 'bg-[#171d2b] text-slate-200 border border-white/[0.08] rounded-bl-sm'
+                  }`}
+                >
+                  <p className="whitespace-pre-line">{msg.content}</p>
+
+                  {/* Recomendaciones reales del catálogo */}
+                  {msg.recommendedProductIds && msg.recommendedProductIds.length > 0 && (
+                    <div className="mt-3 space-y-2.5">
+                      {msg.recommendedProductIds.map((id) => {
+                        const item = CATALOG_BY_ID[id];
+                        if (!item) return null;
+                        const isPicked = selectedProductId === item.id;
+                        return (
+                          <div
+                            key={item.id}
+                            className={`rounded-xl p-2.5 border flex items-center gap-3 bg-[#0e121a] transition-all ${
+                              isPicked
+                                ? 'border-[#E10600] ring-1 ring-[#E10600]/40'
+                                : 'border-white/10'
+                            }`}
+                          >
+                            <img
+                              src={item.image}
+                              alt={item.name}
+                              className="w-14 h-16 rounded-lg object-cover bg-black shrink-0"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs font-black text-white uppercase italic truncate">
+                                {item.name}
+                              </p>
+                              <p className="text-xs font-bold text-[#E10600]">
+                                ${item.priceCop.toLocaleString('es-CO')} COP
+                              </p>
+                              <p className="text-[10px] text-slate-400">
+                                Bajo pedido · Tallas S–XXL
+                              </p>
+                            </div>
+                            <div className="flex flex-col gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => handleSelectProduct(item.id)}
+                                className={`px-2.5 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wide transition-colors flex items-center gap-1 ${
+                                  isPicked
+                                    ? 'bg-[#E10600] text-white'
+                                    : 'bg-white/10 hover:bg-white/20 text-white'
+                                }`}
+                              >
+                                <CheckCircle2 className="w-3 h-3" />
+                                {isPicked ? 'Elegida' : 'Elegir'}
+                              </button>
+                              <Link
+                                to={item.route}
+                                onClick={onNavigateAway}
+                                className="px-2.5 py-1 rounded-lg text-[10px] font-bold text-slate-300 hover:text-white bg-white/5 text-center"
+                              >
+                                Ver
+                              </Link>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {msg.needsSellerConfirmation && msg.needsSellerConfirmation.length > 0 && (
+                    <p className="mt-2.5 pt-2 border-t border-white/10 text-[11px] text-amber-300/90">
+                      Confirmar con vendedor: {msg.needsSellerConfirmation.join(' · ')}
+                    </p>
+                  )}
+                </div>
+              </div>
+            ))}
+
+            {loading && (
+              <div className="flex items-start">
+                <div className="rounded-2xl rounded-bl-sm px-4 py-3 bg-[#171d2b] border border-white/[0.08] text-slate-300 text-xs flex items-center gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin text-[#E10600]" />
+                  Buscando la mejor opción en el catálogo...
+                </div>
+              </div>
+            )}
+
+            {error && (
+              <div className="rounded-2xl p-3.5 bg-red-950/50 border border-red-500/30 text-red-200 text-xs space-y-2">
+                <div className="flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+                  <p>{error}</p>
+                </div>
+                <a
+                  href={`https://wa.me/${STORE_CONFIG.whatsappNumber}?text=${encodeURIComponent(
+                    "Hola Q'Parche, quiero asesoría para elegir una camiseta."
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-400 hover:underline"
+                >
+                  <MessageCircle className="w-3.5 h-3.5" />
+                  Hablar directo por WhatsApp con un vendedor
+                </a>
+              </div>
+            )}
+          </div>
+
+          {/* Sugerencias rápidas */}
+          {suggestedReplies.length > 0 && !loading && (
+            <div className="px-4 sm:px-6 pt-3 pb-1 border-t border-white/[0.06] bg-[#101520]">
+              <div className="flex gap-2 overflow-x-auto scrollbar-none pb-2">
+                {suggestedReplies.map((suggestion, idx) => (
+                  <button
+                    key={`${suggestion}-${idx}`}
+                    type="button"
+                    onClick={() => void sendMessage(suggestion)}
+                    className="shrink-0 px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-[#E10600]/20 hover:border-[#E10600]/40 border border-white/10 text-xs font-semibold text-slate-200 transition-all active:scale-95"
+                  >
+                    {suggestion}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Barra de entrada + Finalizar */}
+          <form
+            onSubmit={handleSubmit}
+            className="p-3 sm:p-4 bg-[#101520] border-t border-white/[0.06] space-y-2.5"
+          >
+            {/* Honeypot anti-bot invisible */}
+            <input
+              type="text"
+              name="website"
+              value={honeypot}
+              onChange={(e) => setHoneypot(e.target.value)}
+              tabIndex={-1}
+              autoComplete="off"
+              aria-hidden="true"
+              className="hidden"
+            />
+
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={input}
+                onChange={(e) => setInput(e.target.value.slice(0, MAX_INPUT_CHARS))}
+                placeholder="Ej: Para regalo, talla M, presupuesto $70.000..."
+                disabled={loading}
+                className="flex-1 bg-[#0b0f17] border border-white/15 focus:border-[#E10600] rounded-xl px-3.5 py-3 text-sm text-white placeholder:text-slate-500 outline-none transition-colors"
+              />
+              <button
+                type="submit"
+                disabled={loading || !input.trim()}
+                className="px-4 py-3 rounded-xl bg-[#E10600] hover:bg-red-600 disabled:bg-slate-800 disabled:text-slate-500 text-white font-black transition-all flex items-center justify-center shrink-0"
+                aria-label="Enviar mensaje"
+              >
+                {loading ? (
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                ) : (
+                  <Send className="w-5 h-5" />
+                )}
+              </button>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 text-[11px] text-slate-400">
+              <span>
+                {input.length}/{MAX_INPUT_CHARS} · Sin compras automáticas
+              </span>
+              {hasUserMessages && (
+                <button
+                  type="button"
+                  onClick={() => setShowSummary(true)}
+                  className="inline-flex items-center gap-1.5 font-bold text-white hover:text-[#E10600] transition-colors"
+                >
+                  <ShoppingBag className="w-3.5 h-3.5 text-[#E10600]" />
+                  Finalizar y preparar pedido
+                </button>
+              )}
+            </div>
+          </form>
+        </>
+      )}
+    </div>
+  );
+};
+
+export default ShirtAssistant;

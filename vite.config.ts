@@ -10,6 +10,7 @@ export default defineConfig(({ mode }) => {
       server: {
         port: 3000,
         host: '0.0.0.0',
+        allowedHosts: true,
       },
       plugins: [
         react(),
@@ -39,10 +40,10 @@ export default defineConfig(({ mode }) => {
                     return;
                   }
 
-                  const apiKey = env.GEMINI_API_KEY;
+                  const apiKey = env.GEMINI_API_KEY || process.env.GEMINI_API_KEY;
                   if (!apiKey) {
                     res.writeHead(500, { 'Content-Type': 'application/json' });
-                    res.end(JSON.stringify({ error: 'GEMINI_API_KEY no configurada. Agrégala a tu archivo .env.local' }));
+                    res.end(JSON.stringify({ error: 'GEMINI_API_KEY no configurada.' }));
                     return;
                   }
 
@@ -65,10 +66,13 @@ export default defineConfig(({ mode }) => {
                   const systemPrompt = `Eres un asistente de diseño para camisetas sublimadas de la marca Q'Parche (Barranquilla, Colombia). NO generas imágenes; propones conceptos creativos y escribes prompts detallados para un generador de imágenes.\n\nREGLAS DE DISEÑO:\n- Mantén resultados imprimibles: alto contraste, composición centrada, pocas tintas, elementos limpios.\n- Cada prompt DEBE describir: "camiseta tipo mockup e-commerce, prenda centrada, fondo blanco puro, iluminación de estudio suave, sin persona, sin perchas, sin manos, sin sombras duras, alta nitidez, 1:1, sin texto ilegible"\n- Incluir indicaciones de impresión: líneas gruesas, colores planos, sin degradados complicados (a menos que el estilo sea Pro).\n\nRESPONDE SIEMPRE en JSON válido con EXACTAMENTE 3 propuestas distintas.\n\nFORMATO (JSON estricto):\n{\n  "proposals": [\n    {\n      "title": "Nombre corto del concepto",\n      "description": "Descripción del diseño en 1-2 líneas",\n      "prompt": "Prompt completo para generador de imágenes",\n      "print_notes": ["Nota sobre imprimibilidad"]\n    }\n  ]\n}`;
 
                   const geminiRes = await fetch(
-                    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
+                    `https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent?key=${apiKey}`,
                     {
                       method: 'POST',
-                      headers: { 'Content-Type': 'application/json' },
+                      headers: {
+                        'Content-Type': 'application/json',
+                        'User-Agent': 'aistudio-build',
+                      },
                       body: JSON.stringify({
                         contents: [
                           { role: 'user', parts: [{ text: userPrompt }] },
@@ -77,7 +81,6 @@ export default defineConfig(({ mode }) => {
                           parts: [{ text: systemPrompt }],
                         },
                         generationConfig: {
-                          temperature: 0.85,
                           maxOutputTokens: 2000,
                           responseMimeType: 'application/json',
                         },
@@ -117,13 +120,33 @@ export default defineConfig(({ mode }) => {
                 }
               });
             });
+
+            // Dev API handler for /api/chat (delegates to Vercel serverless handler)
+            server.middlewares.use('/api/chat', async (req: IncomingMessage, res: ServerResponse) => {
+              if (!process.env.GEMINI_API_KEY && env.GEMINI_API_KEY) {
+                process.env.GEMINI_API_KEY = env.GEMINI_API_KEY;
+              }
+              if (!process.env.GEMINI_MODEL && env.GEMINI_MODEL) {
+                process.env.GEMINI_MODEL = env.GEMINI_MODEL;
+              }
+              if (!process.env.UPSTASH_REDIS_REST_URL && env.UPSTASH_REDIS_REST_URL) {
+                process.env.UPSTASH_REDIS_REST_URL = env.UPSTASH_REDIS_REST_URL;
+              }
+              if (!process.env.UPSTASH_REDIS_REST_TOKEN && env.UPSTASH_REDIS_REST_TOKEN) {
+                process.env.UPSTASH_REDIS_REST_TOKEN = env.UPSTASH_REDIS_REST_TOKEN;
+              }
+              try {
+                const mod = await server.ssrLoadModule('/api/chat.ts');
+                await mod.default(req, res);
+              } catch (err) {
+                console.error('Dev /api/chat error:', err);
+                res.writeHead(500, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify({ error: 'Error interno del servidor en /api/chat.' }));
+              }
+            });
           }
         }
       ],
-      define: {
-        'process.env.API_KEY': JSON.stringify(env.GEMINI_API_KEY),
-        'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY)
-      },
       resolve: {
         alias: {
           '@': path.resolve(__dirname, '.'),

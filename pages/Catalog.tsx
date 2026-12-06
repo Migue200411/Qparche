@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { MessageCircle, Filter, Expand } from 'lucide-react';
+import { MessageCircle, Filter, Expand, Sparkles } from 'lucide-react';
 import { Product, GalleryImage, ShirtSize, Category } from '../types';
 import SizeSelector from '../components/SizeSelector';
 import ImageViewer from '../components/ImageViewer';
@@ -9,6 +9,7 @@ import ProductGallery from '../components/ProductGallery';
 interface CatalogProps {
   category: Category;
   subset?: 'f1' | 'all';
+  onOpenAssistant?: () => void;
 }
 
 import { teamColors, f1Products } from '../f1Data';
@@ -18,7 +19,7 @@ const mockProducts: Product[] = [
   ...f1Products,
 ];
 
-const Catalog: React.FC<CatalogProps> = ({ category, subset }) => {
+const Catalog: React.FC<CatalogProps> = ({ category, subset, onOpenAssistant }) => {
   const isF1 = subset === 'f1';
   const [selectedTeam, setSelectedTeam] = useState<string | null>(null);
 
@@ -162,6 +163,32 @@ const Catalog: React.FC<CatalogProps> = ({ category, subset }) => {
       )}
 
       <div className="max-w-7xl mx-auto py-8 sm:py-12 px-4 sm:px-6 lg:px-8 relative z-10">
+
+        {/* Quick AI Assistant CTA inside Catalog */}
+        {isF1 && onOpenAssistant && (
+          <div className="mb-8 p-4 sm:p-5 rounded-2xl bg-[#111722] border border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="flex items-start sm:items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-[#E10600]/15 border border-[#E10600]/30 flex items-center justify-center shrink-0">
+                <Sparkles className="w-5 h-5 text-[#E10600]" />
+              </div>
+              <div>
+                <p className="font-display font-black text-sm sm:text-base text-white uppercase italic">
+                  Encuentra tu camiseta con IA
+                </p>
+                <p className="text-xs text-slate-400">
+                  ¿No sabes cuál elegir o es para un regalo? Te ayudamos a comparar escuderías y preparar tu pedido.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onOpenAssistant}
+              className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#E10600] hover:bg-red-600 text-white text-xs font-black uppercase italic tracking-wider transition-colors shrink-0"
+            >
+              Abrir Asesor IA
+            </button>
+          </div>
+        )}
 
         {/* FILTERS & CONTROLS (Only for General Sports) */}
         {!isF1 && (

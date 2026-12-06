@@ -1,8 +1,12 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Menu, X, Shirt, ShoppingBag, Trophy } from 'lucide-react';
+import { Menu, X, Shirt, ShoppingBag, Trophy, Sparkles } from 'lucide-react';
 
-const Navbar: React.FC = () => {
+interface NavbarProps {
+  onOpenAssistant?: () => void;
+}
+
+const Navbar: React.FC<NavbarProps> = ({ onOpenAssistant }) => {
   const [isOpen, setIsOpen] = useState(false);
   const waNumber = "573004945790";
   const waMessage = "Hola Q Parche, quiero pedir una camiseta.";
@@ -37,6 +41,16 @@ const Navbar: React.FC = () => {
             <Link to="/crear" className="hover:text-[#E10600] font-bold text-sm transition-colors uppercase tracking-widest" style={{ color: 'rgba(255,255,255,0.45)' }}>
               Sube tu Diseño
             </Link>
+            {onOpenAssistant && (
+              <button
+                type="button"
+                onClick={onOpenAssistant}
+                className="text-slate-200 hover:text-[#E10600] font-bold text-sm transition-colors inline-flex items-center gap-1.5 uppercase tracking-wider"
+              >
+                <Sparkles className="w-4 h-4 text-[#E10600]" />
+                Asesor IA
+              </button>
+            )}
           </div>
 
           {/* Desktop CTA */}
@@ -52,11 +66,22 @@ const Navbar: React.FC = () => {
             </a>
           </div>
 
-          {/* Mobile toggle */}
-          <div className="-mr-2 flex md:hidden">
+          {/* Mobile quick AI button + menu toggle */}
+          <div className="-mr-2 flex md:hidden items-center gap-2">
+            {onOpenAssistant && (
+              <button
+                type="button"
+                onClick={onOpenAssistant}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#E10600]/15 border border-[#E10600]/40 text-white text-xs font-black uppercase italic tracking-wide active:scale-95 transition-transform"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-[#E10600]" />
+                Asesor IA
+              </button>
+            )}
             <button
               onClick={() => setIsOpen(!isOpen)}
               className="inline-flex items-center justify-center p-2 rounded-md text-white hover:text-[#E10600] focus:outline-none"
+              aria-label="Abrir menú"
             >
               {isOpen ? <X className="h-7 w-7" /> : <Menu className="h-7 w-7" />}
             </button>
@@ -74,6 +99,19 @@ const Navbar: React.FC = () => {
             <Link to="/crear" onClick={() => setIsOpen(false)} className="block px-3 py-5 rounded-xl text-lg font-bold hover:bg-white/5 hover:text-white transition-colors uppercase tracking-widest text-sm" style={{ color: 'rgba(255,255,255,0.45)' }}>
               Sube tu Diseño 🎨
             </Link>
+            {onOpenAssistant && (
+              <button
+                type="button"
+                onClick={() => {
+                  setIsOpen(false);
+                  onOpenAssistant();
+                }}
+                className="w-full px-3 py-4 rounded-xl text-base font-black text-white bg-[#E10600]/15 border border-[#E10600]/30 hover:bg-[#E10600]/25 transition-colors italic uppercase tracking-tight inline-flex items-center justify-center gap-2"
+              >
+                <Sparkles className="w-4 h-4 text-[#E10600]" />
+                Encuentra tu camiseta con IA
+              </button>
+            )}
           </div>
         </div>
       )}
