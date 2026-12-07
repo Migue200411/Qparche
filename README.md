@@ -48,7 +48,7 @@ Tienda web de camisetas personalizadas estilo automovilismo en Barranquilla, Col
 - `DEFAULT_BUSINESS_ID`: `qparche`.
 - `AI_RATE_LIMIT_HOURLY=10`
 - `AI_RATE_LIMIT_DAILY_GLOBAL=100`
-- `AI_MAX_OUTPUT_TOKENS=300`
+- `AI_MAX_OUTPUT_TOKENS=600`
 - `AI_MAX_INPUT_CHARS=600`
 - `AI_MAX_HISTORY_MESSAGES=6`
 - `AI_RETENTION_DAYS=30`

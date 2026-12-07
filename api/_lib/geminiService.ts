@@ -44,6 +44,7 @@ export interface GeminiGenerationSuccess {
   modelUsed: string;
   usage: GeminiTokenUsage;
   latencyMs: number;
+  attemptsUsed: number;
 }
 
 export interface GeminiGenerationFailure {
@@ -63,15 +64,112 @@ export interface GeminiGenerationFailure {
   message: string;
   modelAttempted: string;
   availableModels: string[];
+  usage?: GeminiTokenUsage;
   latencyMs: number;
 }
 
 export type GeminiGenerationResult = GeminiGenerationSuccess | GeminiGenerationFailure;
 
+export const ASSISTANT_RESPONSE_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    reply: {
+      type: Type.STRING,
+      description: 'Respuesta conversacional clara y breve para el cliente en español (máx. 45 palabras).',
+    },
+    suggestedReplies: {
+      type: Type.ARRAY,
+      items: { type: Type.STRING },
+      description: 'Entre 1 y 3 respuestas sugeridas cortas para el cliente (máx. 5 palabras cada una).',
+    },
+    recommendedProductIds: {
+      type: Type.ARRAY,
+      items: { type: Type.STRING },
+      description:
+        'Lista de IDs reales del catálogo ("f1" a "f15" o "custom-design") recomendados en este turno.',
+    },
+    collectedPreferences: {
+      type: Type.OBJECT,
+      properties: {
+        purpose: {
+          type: Type.STRING,
+          description: '"personal", "regalo" o null si aún no se sabe.',
+          nullable: true,
+        },
+        teamOrStyle: {
+          type: Type.STRING,
+          description: 'Escudería o estilo preferido indicado por el cliente, o null.',
+          nullable: true,
+        },
+        size: {
+          type: Type.STRING,
+          description: 'Talla exacta (S, M, L, XL, XXL) o null si falta.',
+          nullable: true,
+        },
+        budget: {
+          type: Type.STRING,
+          description: 'Presupuesto aproximado indicado por el cliente, o null.',
+          nullable: true,
+        },
+        customization: {
+          type: Type.STRING,
+          description: 'Nombre/número o idea de personalización, o null.',
+          nullable: true,
+        },
+        notes: {
+          type: Type.STRING,
+          description: 'Ciudad u observaciones relevantes, o null.',
+          nullable: true,
+        },
+      },
+      required: ['purpose', 'teamOrStyle', 'size', 'budget', 'customization', 'notes'],
+    },
+    needsSellerConfirmation: {
+      type: Type.ARRAY,
+      items: { type: Type.STRING },
+      description:
+        'Máximo 2 puntos breves que requieren confirmación del vendedor (o [] si ninguno).',
+    },
+    readyToFinalize: {
+      type: Type.BOOLEAN,
+      description:
+        'true si ya hay producto/estilo y datos suficientes para preparar el resumen de WhatsApp.',
+    },
+  },
+  required: [
+    'reply',
+    'suggestedReplies',
+    'recommendedProductIds',
+    'collectedPreferences',
+    'needsSellerConfirmation',
+    'readyToFinalize',
+  ],
+};
+
+const COMPACT_JSON_FALLBACK_INSTRUCTION = `
+FORMATO DE SALIDA OBLIGATORIO (JSON ESTRICTO SIN TEXTO NI MARKDOWN ADICIONAL):
+Devuelve ÚNICAMENTE un objeto JSON válido con exactamente estas claves obligatorias:
+{
+  "reply": "texto breve en español (máx 35 palabras)",
+  "suggestedReplies": ["opción corta 1", "opción corta 2"],
+  "recommendedProductIds": ["f4"],
+  "collectedPreferences": {
+    "purpose": "personal" | "regalo" | null,
+    "teamOrStyle": string | null,
+    "size": "S" | "M" | "L" | "XL" | "XXL" | null,
+    "budget": string | null,
+    "customization": string | null,
+    "notes": string | null
+  },
+  "needsSellerConfirmation": [],
+  "readyToFinalize": false
+}`;
+
 const DEFAULT_GEMINI_MODEL_MODE = 'auto';
 const GEMINI_LIST_TIMEOUT_MS = 8000;
 const GEMINI_GENERATE_TIMEOUT_MS = 25000;
 const GEMINI_MODELS_CACHE_TTL_MS = 10 * 60 * 1000;
+const MAX_GENERATION_ATTEMPTS = 2; // 1 intento inicial + máximo 1 reintento controlado
 
 const PREFERRED_ECONOMICAL_MODELS = [
   'gemini-3.1-flash-lite',
@@ -318,9 +416,252 @@ function classifyGeminiError(
   };
 }
 
-function supportsThinkingLowConfig(modelId: string): boolean {
+export function modelSupportsStructuredSchema(modelId: string): boolean {
   const lower = modelId.toLowerCase();
-  return lower.startsWith('gemini-3') || lower.startsWith('gemini-4');
+  if (lower.startsWith('gemma')) return false;
+  return lower.startsWith('gemini-');
+}
+
+export function buildThinkingConfigForModel(
+  modelId: string
+): Record<string, unknown> | undefined {
+  const lower = modelId.toLowerCase();
+  if (lower.startsWith('gemini-3.1-flash-lite')) {
+    return { thinkingLevel: ThinkingLevel.MINIMAL };
+  }
+  if (lower.startsWith('gemini-3') || lower.startsWith('gemini-4')) {
+    return { thinkingLevel: ThinkingLevel.LOW };
+  }
+  if (lower.startsWith('gemini-2.5-flash')) {
+    return { thinkingBudget: 0 };
+  }
+  return undefined;
+}
+
+export function extractJsonCandidate(rawText: string): string {
+  const trimmed = rawText.trim();
+  if (!trimmed) return '';
+
+  const fencedMatch = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+  const unfenced = fencedMatch ? fencedMatch[1].trim() : trimmed;
+
+  if (unfenced.startsWith('{') && unfenced.endsWith('}')) {
+    return unfenced;
+  }
+
+  const firstBrace = unfenced.indexOf('{');
+  const lastBrace = unfenced.lastIndexOf('}');
+  if (firstBrace !== -1 && lastBrace > firstBrace) {
+    return unfenced.slice(firstBrace, lastBrace + 1).trim();
+  }
+
+  return unfenced;
+}
+
+function normalizeNullableString(val: unknown, maxLen: number): string | null {
+  if (typeof val !== 'string') return null;
+  const cleaned = sanitizeText(val).trim();
+  if (!cleaned || cleaned.toLowerCase() === 'null' || cleaned.toLowerCase() === 'none') {
+    return null;
+  }
+  return cleaned.slice(0, maxLen);
+}
+
+export type PayloadValidationFailureReason =
+  | 'EMPTY_TEXT'
+  | 'TRUNCATED_MAX_TOKENS'
+  | 'JSON_PARSE_ERROR'
+  | 'NOT_AN_OBJECT'
+  | 'MISSING_REQUIRED_FIELDS'
+  | 'EMPTY_REPLY'
+  | 'INVALID_FIELD_TYPES';
+
+export function validateAndNormalizeAssistantPayload(
+  rawText: string,
+  finishReason?: string
+):
+  | { ok: true; payload: ChatAssistantPayload }
+  | { ok: false; failureType: PayloadValidationFailureReason } {
+  const candidate = extractJsonCandidate(rawText);
+  if (!candidate) {
+    return {
+      ok: false,
+      failureType: finishReason === 'MAX_TOKENS' ? 'TRUNCATED_MAX_TOKENS' : 'EMPTY_TEXT',
+    };
+  }
+
+  let parsedRaw: unknown;
+  try {
+    parsedRaw = JSON.parse(candidate);
+  } catch {
+    return {
+      ok: false,
+      failureType: finishReason === 'MAX_TOKENS' ? 'TRUNCATED_MAX_TOKENS' : 'JSON_PARSE_ERROR',
+    };
+  }
+
+  if (!parsedRaw || typeof parsedRaw !== 'object' || Array.isArray(parsedRaw)) {
+    return { ok: false, failureType: 'NOT_AN_OBJECT' };
+  }
+
+  const parsed = parsedRaw as Record<string, unknown>;
+
+  // Validar campos obligatorios del contrato con el frontend
+  const requiredKeys = [
+    'reply',
+    'suggestedReplies',
+    'recommendedProductIds',
+    'collectedPreferences',
+    'needsSellerConfirmation',
+    'readyToFinalize',
+  ];
+  for (const key of requiredKeys) {
+    if (!(key in parsed)) {
+      return { ok: false, failureType: 'MISSING_REQUIRED_FIELDS' };
+    }
+  }
+
+  if (typeof parsed.reply !== 'string') {
+    return { ok: false, failureType: 'INVALID_FIELD_TYPES' };
+  }
+  const cleanReply = parsed.reply.trim();
+  if (!cleanReply) {
+    return { ok: false, failureType: 'EMPTY_REPLY' };
+  }
+
+  if (
+    !Array.isArray(parsed.suggestedReplies) ||
+    !Array.isArray(parsed.recommendedProductIds) ||
+    !Array.isArray(parsed.needsSellerConfirmation) ||
+    typeof parsed.readyToFinalize !== 'boolean' ||
+    !parsed.collectedPreferences ||
+    typeof parsed.collectedPreferences !== 'object' ||
+    Array.isArray(parsed.collectedPreferences)
+  ) {
+    return { ok: false, failureType: 'INVALID_FIELD_TYPES' };
+  }
+
+  const verifiedIds = Array.from(
+    new Set(
+      parsed.recommendedProductIds
+        .filter((id): id is string => typeof id === 'string')
+        .map((id) => id.trim())
+        .filter((id) => VALID_PRODUCT_IDS.has(id))
+    )
+  ).slice(0, 4);
+
+  const safeSuggestions = parsed.suggestedReplies
+    .filter((s): s is string => typeof s === 'string')
+    .map((s) => sanitizeText(s))
+    .filter((s) => s.length > 0 && s.length <= 70)
+    .slice(0, 4);
+
+  const prefsRaw = parsed.collectedPreferences as Record<string, unknown>;
+  const rawPurpose =
+    typeof prefsRaw.purpose === 'string' ? prefsRaw.purpose.trim().toLowerCase() : '';
+  const safePurpose: 'personal' | 'regalo' | null =
+    rawPurpose === 'personal' || rawPurpose === 'regalo' ? rawPurpose : null;
+
+  const rawSize =
+    typeof prefsRaw.size === 'string' ? prefsRaw.size.trim().toUpperCase() : '';
+  const safeSize = VALID_SIZES.has(rawSize)
+    ? (rawSize as 'S' | 'M' | 'L' | 'XL' | 'XXL')
+    : null;
+
+  const safePreferences: ChatPreferences = {
+    purpose: safePurpose,
+    teamOrStyle: normalizeNullableString(prefsRaw.teamOrStyle, 120),
+    size: safeSize,
+    budget: normalizeNullableString(prefsRaw.budget, 80),
+    customization: normalizeNullableString(prefsRaw.customization, 120),
+    notes: normalizeNullableString(prefsRaw.notes, 200),
+  };
+
+  const safeConfirmations = parsed.needsSellerConfirmation
+    .filter((c): c is string => typeof c === 'string')
+    .map((c) => sanitizeText(c))
+    .filter(Boolean)
+    .slice(0, 4);
+
+  return {
+    ok: true,
+    payload: {
+      reply: cleanReply,
+      suggestedReplies: safeSuggestions,
+      recommendedProductIds: verifiedIds,
+      collectedPreferences: safePreferences,
+      needsSellerConfirmation: safeConfirmations,
+      readyToFinalize: parsed.readyToFinalize,
+    },
+  };
+}
+
+function extractUsageFromResponse(usageMeta?: {
+  promptTokenCount?: number;
+  candidatesTokenCount?: number;
+  thoughtsTokenCount?: number;
+  totalTokenCount?: number;
+}): {
+  usage: GeminiTokenUsage;
+  candidatesTokens: number;
+  thoughtsTokens: number;
+} {
+  const hasRealUsage =
+    Boolean(usageMeta) &&
+    (typeof usageMeta?.promptTokenCount === 'number' ||
+      typeof usageMeta?.candidatesTokenCount === 'number' ||
+      typeof usageMeta?.totalTokenCount === 'number');
+
+  const promptTokens =
+    typeof usageMeta?.promptTokenCount === 'number' ? usageMeta.promptTokenCount : 0;
+  const candidatesTokens =
+    typeof usageMeta?.candidatesTokenCount === 'number'
+      ? usageMeta.candidatesTokenCount
+      : 0;
+  const thoughtsTokens =
+    typeof usageMeta?.thoughtsTokenCount === 'number' ? usageMeta.thoughtsTokenCount : 0;
+  const outputTokens = candidatesTokens + thoughtsTokens;
+  const totalTokens =
+    typeof usageMeta?.totalTokenCount === 'number'
+      ? usageMeta.totalTokenCount
+      : promptTokens + outputTokens;
+
+  return {
+    usage: {
+      promptTokens,
+      outputTokens,
+      totalTokens,
+      tokensSource: hasRealUsage ? 'gemini_usage_metadata' : 'unavailable',
+    },
+    candidatesTokens,
+    thoughtsTokens,
+  };
+}
+
+function mergeUsage(a: GeminiTokenUsage, b: GeminiTokenUsage): GeminiTokenUsage {
+  const anyReal =
+    a.tokensSource === 'gemini_usage_metadata' || b.tokensSource === 'gemini_usage_metadata';
+  return {
+    promptTokens: a.promptTokens + b.promptTokens,
+    outputTokens: a.outputTokens + b.outputTokens,
+    totalTokens: a.totalTokens + b.totalTokens,
+    tokensSource: anyReal ? 'gemini_usage_metadata' : 'unavailable',
+  };
+}
+
+function isSchemaOrConfigBadRequest(err: unknown): boolean {
+  const errObj = err as { status?: number; message?: string };
+  const status = typeof errObj?.status === 'number' ? errObj.status : undefined;
+  const lower = (errObj?.message || '').toLowerCase();
+  if (status !== 400 && !lower.includes('invalid_argument')) return false;
+  return (
+    lower.includes('schema') ||
+    lower.includes('response_mime_type') ||
+    lower.includes('responsemimetype') ||
+    lower.includes('thinking') ||
+    lower.includes('json mode') ||
+    lower.includes('structured')
+  );
 }
 
 export async function generateCommercialAssistantReply(params: {
@@ -350,6 +691,12 @@ export async function generateCommercialAssistantReply(params: {
 
   let activeModel = rawModel;
   let availableModels: string[] = [];
+  let accumulatedUsage: GeminiTokenUsage = {
+    promptTokens: 0,
+    outputTokens: 0,
+    totalTokens: 0,
+    tokensSource: 'unavailable',
+  };
 
   try {
     const ai = new GoogleGenAI({
@@ -424,239 +771,158 @@ export async function generateCommercialAssistantReply(params: {
       ],
     }));
 
-    const configPayload: Record<string, unknown> = {
-      systemInstruction: buildSystemInstruction(
-        params.profile,
-        params.systemInstructionsExtra
-      ),
-      maxOutputTokens: params.maxOutputTokens,
-      responseMimeType: 'application/json',
-      responseSchema: {
-        type: Type.OBJECT,
-        properties: {
-          reply: {
-            type: Type.STRING,
-            description: 'Respuesta conversacional clara y breve para el cliente en español.',
-          },
-          suggestedReplies: {
-            type: Type.ARRAY,
-            items: { type: Type.STRING },
-            description: 'Entre 2 y 3 respuestas o preguntas sugeridas cortas para el cliente.',
-          },
-          recommendedProductIds: {
-            type: Type.ARRAY,
-            items: { type: Type.STRING },
-            description:
-              'Lista de IDs reales del catálogo (f1..f15 o custom-design) recomendados en este turno.',
-          },
-          collectedPreferences: {
-            type: Type.OBJECT,
-            properties: {
-              purpose: {
-                type: Type.STRING,
-                description: '"personal", "regalo" o vacío si aún no se sabe.',
-                nullable: true,
-              },
-              teamOrStyle: {
-                type: Type.STRING,
-                description: 'Escudería o estilo preferido indicado por el cliente.',
-                nullable: true,
-              },
-              size: {
-                type: Type.STRING,
-                description: 'Talla (S, M, L, XL, XXL) o null si falta.',
-                nullable: true,
-              },
-              budget: {
-                type: Type.STRING,
-                description: 'Presupuesto aproximado indicado por el cliente.',
-                nullable: true,
-              },
-              customization: {
-                type: Type.STRING,
-                description: 'Nombre/número o idea de personalización si la dio.',
-                nullable: true,
-              },
-              notes: {
-                type: Type.STRING,
-                description: 'Ciudad, preferencias adicionales o comentarios relevantes.',
-                nullable: true,
-              },
-            },
-          },
-          needsSellerConfirmation: {
-            type: Type.ARRAY,
-            items: { type: Type.STRING },
-            description:
-              'Puntos que requieren confirmación del vendedor (stock/disponibilidad, medidas exactas, envío, diseño).',
-          },
-          readyToFinalize: {
-            type: Type.BOOLEAN,
-            description:
-              'true si ya hay información suficiente para preparar el resumen de WhatsApp.',
-          },
-        },
-        required: [
-          'reply',
-          'suggestedReplies',
-          'recommendedProductIds',
-          'collectedPreferences',
-          'needsSellerConfirmation',
-          'readyToFinalize',
-        ],
-      },
-    };
-
-    if (supportsThinkingLowConfig(activeModel)) {
-      configPayload.thinkingConfig = { thinkingLevel: ThinkingLevel.LOW };
-    }
-
-    const response = await withTimeout(
-      ai.models.generateContent({
-        model: activeModel,
-        contents,
-        config: configPayload,
-      }),
-      GEMINI_GENERATE_TIMEOUT_MS,
-      'GEMINI_TIMEOUT'
+    const baseInstruction = buildSystemInstruction(
+      params.profile,
+      params.systemInstructionsExtra
     );
 
+    const supportsSchema = modelSupportsStructuredSchema(activeModel);
+    let useSchema = supportsSchema;
+    let useJsonMime = supportsSchema;
+    let useThinkingConfig = true;
+    let lastValidationFailure: PayloadValidationFailureReason = 'JSON_PARSE_ERROR';
+    let lastFinishReason = 'UNKNOWN';
+    let lastCode: 'GEMINI_INVALID_JSON' | 'GEMINI_EMPTY_RESPONSE' = 'GEMINI_INVALID_JSON';
+
+    for (let attempt = 1; attempt <= MAX_GENERATION_ATTEMPTS; attempt++) {
+      const systemInstruction =
+        attempt === 1
+          ? useSchema
+            ? baseInstruction
+            : `${baseInstruction}\n${COMPACT_JSON_FALLBACK_INSTRUCTION}`
+          : `${baseInstruction}\n${COMPACT_JSON_FALLBACK_INSTRUCTION}\nIMPORTANTE: En este intento sé ultrabreve (reply <= 30 palabras, máx. 2 sugerencias cortas, sin comentarios fuera del JSON) para no exceder maxOutputTokens=${params.maxOutputTokens}.`;
+
+      const configPayload: Record<string, unknown> = {
+        systemInstruction,
+        maxOutputTokens: params.maxOutputTokens,
+      };
+
+      if (useJsonMime) {
+        configPayload.responseMimeType = 'application/json';
+      }
+      if (useSchema) {
+        configPayload.responseSchema = ASSISTANT_RESPONSE_SCHEMA;
+      }
+      if (useThinkingConfig) {
+        const thinkingCfg = buildThinkingConfigForModel(activeModel);
+        if (thinkingCfg) {
+          configPayload.thinkingConfig = thinkingCfg;
+        }
+      }
+
+      let response;
+      try {
+        response = await withTimeout(
+          ai.models.generateContent({
+            model: activeModel,
+            contents,
+            config: configPayload,
+          }),
+          GEMINI_GENERATE_TIMEOUT_MS,
+          'GEMINI_TIMEOUT'
+        );
+      } catch (attemptErr) {
+        // Si el modelo rechazó responseSchema / thinkingConfig con 400, reintentar 1 vez en modo compatible
+        if (attempt < MAX_GENERATION_ATTEMPTS && isSchemaOrConfigBadRequest(attemptErr)) {
+          const errMsg = ((attemptErr as { message?: string })?.message || '').toLowerCase();
+          const isThinkingIssue = errMsg.includes('thinking');
+          logGeminiDiag({
+            event: 'gemini_schema_fallback_retry',
+            attempt,
+            httpStatus: 400,
+            model: activeModel,
+            hadSchema: useSchema,
+            hadThinkingConfig: useThinkingConfig,
+            isThinkingIssue,
+          });
+          if (isThinkingIssue) {
+            useThinkingConfig = false;
+          } else {
+            useSchema = false;
+          }
+          continue;
+        }
+        throw attemptErr;
+      }
+
+      const { usage, candidatesTokens, thoughtsTokens } = extractUsageFromResponse(
+        response.usageMetadata
+      );
+      accumulatedUsage = mergeUsage(accumulatedUsage, usage);
+
+      const finishReason = String(
+        response.candidates?.[0]?.finishReason || 'UNKNOWN'
+      );
+      lastFinishReason = finishReason;
+
+      const rawText = (response.text || '').trim();
+      const validation = validateAndNormalizeAssistantPayload(rawText, finishReason);
+
+      if (validation.ok === true) {
+        const successVal = validation as Extract<typeof validation, { ok: true }>;
+        return {
+          ok: true,
+          payload: successVal.payload,
+          modelUsed: activeModel,
+          usage: accumulatedUsage,
+          latencyMs: Date.now() - startTime,
+          attemptsUsed: attempt,
+        };
+      }
+
+      const invalidVal = validation as Extract<typeof validation, { ok: false }>;
+      lastValidationFailure = invalidVal.failureType;
+      lastCode =
+        invalidVal.failureType === 'EMPTY_TEXT'
+          ? 'GEMINI_EMPTY_RESPONSE'
+          : 'GEMINI_INVALID_JSON';
+
+      logGeminiDiag({
+        event:
+          attempt < MAX_GENERATION_ATTEMPTS
+            ? 'gemini_validation_retry'
+            : 'gemini_validation_failed',
+        attempt,
+        code: lastCode,
+        httpStatus: 502,
+        finishReason,
+        validationFailureType: invalidVal.failureType,
+        model: activeModel,
+        maxOutputTokens: params.maxOutputTokens,
+        promptTokens: usage.promptTokens,
+        outputTokens: usage.outputTokens,
+        candidatesTokens,
+        thoughtsTokens,
+        totalTokens: usage.totalTokens,
+        rawLength: rawText.length,
+        usedSchema: useSchema,
+      });
+
+      if (attempt < MAX_GENERATION_ATTEMPTS) {
+        // Mantenemos respeto estricto al límite maxOutputTokens y forzamos modo compacto en el reintento único
+        if (invalidVal.failureType === 'JSON_PARSE_ERROR' && useSchema) {
+          useJsonMime = true;
+        }
+        continue;
+      }
+    }
+
     const latencyMs = Date.now() - startTime;
-    const usageMeta = response.usageMetadata;
-    const hasRealUsage =
-      Boolean(usageMeta) &&
-      (typeof usageMeta?.promptTokenCount === 'number' ||
-        typeof usageMeta?.candidatesTokenCount === 'number' ||
-        typeof usageMeta?.totalTokenCount === 'number');
-
-    const promptTokens =
-      typeof usageMeta?.promptTokenCount === 'number' ? usageMeta.promptTokenCount : 0;
-    const candidatesTokens =
-      typeof usageMeta?.candidatesTokenCount === 'number'
-        ? usageMeta.candidatesTokenCount
-        : 0;
-    const thoughtsTokens =
-      typeof usageMeta?.thoughtsTokenCount === 'number' ? usageMeta.thoughtsTokenCount : 0;
-    const outputTokens = candidatesTokens + thoughtsTokens;
-    const totalTokens =
-      typeof usageMeta?.totalTokenCount === 'number'
-        ? usageMeta.totalTokenCount
-        : promptTokens + outputTokens;
-
-    const usage: GeminiTokenUsage = {
-      promptTokens,
-      outputTokens,
-      totalTokens,
-      tokensSource: hasRealUsage ? 'gemini_usage_metadata' : 'unavailable',
-    };
-
-    const rawText = (response.text || '').trim();
-    if (!rawText) {
-      return {
-        ok: false,
-        httpStatus: 502,
-        code: 'GEMINI_EMPTY_RESPONSE',
-        message: 'Gemini no devolvió contenido en la respuesta.',
-        modelAttempted: activeModel,
-        availableModels,
-        latencyMs,
-      };
-    }
-
-    let parsed: Partial<ChatAssistantPayload>;
-    try {
-      parsed = JSON.parse(rawText) as Partial<ChatAssistantPayload>;
-    } catch {
-      return {
-        ok: false,
-        httpStatus: 502,
-        code: 'GEMINI_INVALID_JSON',
-        message: 'La respuesta del modelo no tuvo el formato estructurado esperado.',
-        modelAttempted: activeModel,
-        availableModels,
-        latencyMs,
-      };
-    }
-
-    const rawIds = Array.isArray(parsed.recommendedProductIds)
-      ? parsed.recommendedProductIds
-      : [];
-    const verifiedIds = Array.from(
-      new Set(
-        rawIds
-          .filter((id): id is string => typeof id === 'string')
-          .map((id) => id.trim())
-          .filter((id) => VALID_PRODUCT_IDS.has(id))
-      )
-    ).slice(0, 4);
-
-    const rawSuggestions = Array.isArray(parsed.suggestedReplies)
-      ? parsed.suggestedReplies
-      : [];
-    const safeSuggestions = rawSuggestions
-      .filter((s): s is string => typeof s === 'string')
-      .map((s) => sanitizeText(s))
-      .filter((s) => s.length > 0 && s.length <= 70)
-      .slice(0, 4);
-
-    const prefsRaw = parsed.collectedPreferences;
-    const rawPurpose = prefsRaw?.purpose;
-    const safePurpose: 'personal' | 'regalo' | null =
-      rawPurpose === 'personal' || rawPurpose === 'regalo' ? rawPurpose : null;
-
-    const rawSize =
-      typeof prefsRaw?.size === 'string' ? prefsRaw.size.trim().toUpperCase() : '';
-    const safeSize = VALID_SIZES.has(rawSize)
-      ? (rawSize as 'S' | 'M' | 'L' | 'XL' | 'XXL')
-      : null;
-
-    const safePreferences: ChatPreferences = {
-      purpose: safePurpose,
-      teamOrStyle:
-        typeof prefsRaw?.teamOrStyle === 'string' && prefsRaw.teamOrStyle.trim()
-          ? sanitizeText(prefsRaw.teamOrStyle).slice(0, 120)
-          : null,
-      size: safeSize,
-      budget:
-        typeof prefsRaw?.budget === 'string' && prefsRaw.budget.trim()
-          ? sanitizeText(prefsRaw.budget).slice(0, 80)
-          : null,
-      customization:
-        typeof prefsRaw?.customization === 'string' && prefsRaw.customization.trim()
-          ? sanitizeText(prefsRaw.customization).slice(0, 120)
-          : null,
-      notes:
-        typeof prefsRaw?.notes === 'string' && prefsRaw.notes.trim()
-          ? sanitizeText(prefsRaw.notes).slice(0, 200)
-          : null,
-    };
-
-    const rawConfirmations = Array.isArray(parsed.needsSellerConfirmation)
-      ? parsed.needsSellerConfirmation
-      : [];
-    const safeConfirmations = rawConfirmations
-      .filter((c): c is string => typeof c === 'string')
-      .map((c) => sanitizeText(c))
-      .filter(Boolean)
-      .slice(0, 4);
-
-    const safePayload: ChatAssistantPayload = {
-      reply:
-        typeof parsed.reply === 'string' && parsed.reply.trim()
-          ? parsed.reply.trim()
-          : 'Cuéntame qué escudería o estilo te gusta para recomendarte una camiseta del catálogo.',
-      suggestedReplies: safeSuggestions,
-      recommendedProductIds: verifiedIds,
-      collectedPreferences: safePreferences,
-      needsSellerConfirmation: safeConfirmations,
-      readyToFinalize: Boolean(parsed.readyToFinalize),
-    };
+    const userMessage =
+      lastValidationFailure === 'TRUNCATED_MAX_TOKENS'
+        ? 'La respuesta del asistente quedó incompleta por el límite de tokens. Intenta una pregunta más específica o continúa por WhatsApp.'
+        : lastCode === 'GEMINI_EMPTY_RESPONSE'
+        ? 'Gemini no devolvió contenido en la respuesta. Puedes intentarlo de nuevo o continuar por WhatsApp.'
+        : 'La respuesta del modelo no tuvo el formato estructurado esperado. Puedes reintentar o continuar por WhatsApp.';
 
     return {
-      ok: true,
-      payload: safePayload,
-      modelUsed: activeModel,
-      usage,
+      ok: false,
+      httpStatus: 502,
+      code: lastCode,
+      message: userMessage,
+      modelAttempted: activeModel,
+      availableModels: availableModels.slice(0, 8),
+      usage: accumulatedUsage,
       latencyMs,
     };
   } catch (err: unknown) {
@@ -670,11 +936,15 @@ export async function generateCommercialAssistantReply(params: {
     logGeminiDiag({
       event: 'gemini_request_failed',
       code: classified.code,
+      httpStatus: classified.httpStatus,
       upstreamStatus: errObj?.status ?? null,
+      finishReason: 'ERROR',
+      validationFailureType: null,
       model: activeModel,
       configuredMode: isAutoModel ? 'auto' : rawModel,
-      availableSample: availableModels.slice(0, 6),
-      messageSnippet: (errObj?.message || '').slice(0, 220),
+      promptTokens: accumulatedUsage.promptTokens,
+      outputTokens: accumulatedUsage.outputTokens,
+      totalTokens: accumulatedUsage.totalTokens,
     });
 
     return {
@@ -684,6 +954,9 @@ export async function generateCommercialAssistantReply(params: {
       message: classified.message,
       modelAttempted: activeModel,
       availableModels: availableModels.slice(0, 8),
+      ...(accumulatedUsage.tokensSource === 'gemini_usage_metadata'
+        ? { usage: accumulatedUsage }
+        : {}),
       latencyMs,
     };
   }

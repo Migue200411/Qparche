@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS public.business_configs (
   gemini_model TEXT NOT NULL DEFAULT 'auto',
   rate_limit_hourly INTEGER NOT NULL DEFAULT 10 CHECK (rate_limit_hourly > 0 AND rate_limit_hourly <= 1000),
   rate_limit_daily_global INTEGER NOT NULL DEFAULT 100 CHECK (rate_limit_daily_global > 0 AND rate_limit_daily_global <= 100000),
-  max_output_tokens INTEGER NOT NULL DEFAULT 300 CHECK (max_output_tokens >= 100 AND max_output_tokens <= 4096),
+  max_output_tokens INTEGER NOT NULL DEFAULT 600 CHECK (max_output_tokens >= 100 AND max_output_tokens <= 4096),
   max_input_chars INTEGER NOT NULL DEFAULT 600 CHECK (max_input_chars >= 100 AND max_input_chars <= 4000),
   max_history_messages INTEGER NOT NULL DEFAULT 6 CHECK (max_history_messages >= 2 AND max_history_messages <= 30),
   retention_days INTEGER NOT NULL DEFAULT 30 CHECK (retention_days >= 1 AND retention_days <= 365),
@@ -223,7 +223,7 @@ INSERT INTO public.business_configs (
   max_history_messages,
   retention_days
 )
-VALUES ('qparche', 'auto', 10, 100, 300, 600, 6, 30)
+VALUES ('qparche', 'auto', 10, 100, 600, 600, 6, 30)
 ON CONFLICT (business_id) DO NOTHING;
 
 -- Función de verificación administrativa para Row Level Security
