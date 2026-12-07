@@ -12,6 +12,9 @@ import {
   ArrowLeft,
   ExternalLink,
   ShoppingBag,
+  ShieldCheck,
+  Trash2,
+  UserPlus,
 } from 'lucide-react';
 import {
   ALL_CATALOG_ITEMS,
@@ -19,6 +22,13 @@ import {
   STORE_CONFIG,
   CatalogItem,
 } from '../data/storeCatalog';
+import {
+  createUuid,
+  getOrCreateAnonymousSessionId,
+  revokeConversationConsent,
+  submitCommercialContact,
+  trackCommercialEvent,
+} from '../services/analyticsClient';
 
 interface ChatMessage {
   id: string;
@@ -56,12 +66,18 @@ const INITIAL_MESSAGE: ChatMessage = {
     "¡Hola! Soy el asesor de Q'Parche. Te ayudo a encontrar tu camiseta ideal según tu estilo, talla y presupuesto. Para empezar: ¿es para uso personal o regalo, y qué escudería de F1 o estilo te llama más la atención?",
 };
 
-const MAX_INPUT_CHARS = 500;
+const MAX_INPUT_CHARS = 600;
 
 const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
   compact = false,
   onNavigateAway,
 }) => {
+  const [sessionId] = useState<string>(() => getOrCreateAnonymousSessionId());
+  const [conversationId, setConversationId] = useState<string>(() => createUuid());
+  const [saveConversationConsent, setSaveConversationConsent] = useState(false);
+  const [consentRevokeNotice, setConsentRevokeNotice] = useState<string | null>(null);
+  const [revokingConsent, setRevokingConsent] = useState(false);
+
   const [messages, setMessages] = useState<ChatMessage[]>([INITIAL_MESSAGE]);
   const [input, setInput] = useState('');
   const [honeypot, setHoneypot] = useState('');
@@ -88,19 +104,38 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
   const [summaryBudget, setSummaryBudget] = useState<string>('');
   const [summaryCustomization, setSummaryCustomization] = useState<string>('');
   const [customerName, setCustomerName] = useState<string>('');
+  const [customerPhone, setCustomerPhone] = useState<string>('');
   const [customerCity, setCustomerCity] = useState<string>('');
   const [summaryNotes, setSummaryNotes] = useState<string>('');
+  const [leadConsentGiven, setLeadConsentGiven] = useState(false);
+  const [leadSaving, setLeadSaving] = useState(false);
+  const [leadSavedMessage, setLeadSavedMessage] = useState<string | null>(null);
+  const [leadError, setLeadError] = useState<string | null>(null);
+
   const [sellerConfirmations, setSellerConfirmations] = useState<string[]>([
     'Confirmar disponibilidad de confección, fecha de entrega y medidas de talla con el vendedor.',
   ]);
 
   const chatScrollRef = useRef<HTMLDivElement>(null);
+  const openedTrackedRef = useRef(false);
 
   useEffect(() => {
     if (chatScrollRef.current && !showSummary) {
       chatScrollRef.current.scrollTop = chatScrollRef.current.scrollHeight;
     }
   }, [messages, loading, showSummary]);
+
+  const ensureInlineOpenedTracked = () => {
+    if (compact || openedTrackedRef.current) return;
+    openedTrackedRef.current = true;
+    trackCommercialEvent({
+      eventType: 'assistant_opened',
+      eventId: `inline-open-${sessionId}`,
+      sessionId,
+      conversationId,
+      metadata: { placement: 'inline_home' },
+    });
+  };
 
   const syncSummaryFromPreferences = (
     prefs: CollectedPreferences,
@@ -129,9 +164,85 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
     if (product && !summaryTeamStyle) {
       setSummaryTeamStyle(product.team);
     }
+    trackCommercialEvent({
+      eventType: 'product_consulted',
+      eventId: `pick-${conversationId}-${productId}-${Date.now()}`,
+      sessionId,
+      conversationId,
+      productId,
+      metadata: { action: 'selected_in_chat' },
+    });
+  };
+
+  const handleRevokeConsent = async () => {
+    if (revokingConsent) return;
+    setRevokingConsent(true);
+    setConsentRevokeNotice(null);
+    try {
+      await revokeConversationConsent({ sessionId, conversationId });
+      setSaveConversationConsent(false);
+      setConsentRevokeNotice('Historial guardado eliminado.');
+    } catch {
+      setSaveConversationConsent(false);
+      setConsentRevokeNotice('Consentimiento retirado en esta sesión.');
+    } finally {
+      setRevokingConsent(false);
+    }
+  };
+
+  const handleSaveCommercialLead = async () => {
+    if (leadSaving) return;
+    setLeadError(null);
+    setLeadSavedMessage(null);
+
+    if (!leadConsentGiven) {
+      setLeadError(
+        'Marca la casilla de autorización de datos personales antes de guardar tu contacto.'
+      );
+      return;
+    }
+    if (customerName.trim().length < 2) {
+      setLeadError('Ingresa tu nombre para que podamos contactarte.');
+      return;
+    }
+    if (customerPhone.replace(/\D/g, '').length < 7) {
+      setLeadError('Ingresa un número de teléfono o WhatsApp válido.');
+      return;
+    }
+
+    setLeadSaving(true);
+    try {
+      const product = selectedProductId ? CATALOG_BY_ID[selectedProductId] : undefined;
+      await submitCommercialContact({
+        sessionId,
+        conversationId,
+        contactName: customerName.trim(),
+        contactPhone: customerPhone.trim(),
+        interestedProductId: product?.id || undefined,
+        interestedProductName:
+          product?.name || summaryTeamStyle.trim() || 'Por definir con el vendedor',
+        preferredSize:
+          summarySize !== 'Por confirmar con el vendedor' ? summarySize : undefined,
+        notes: [customerCity.trim(), summaryNotes.trim()].filter(Boolean).join(' · ') || undefined,
+        consentGiven: true,
+        website: honeypot,
+      });
+      setLeadSavedMessage(
+        'Contacto guardado con autorización. Un asesor de Q\'Parche te escribirá pronto.'
+      );
+    } catch (err) {
+      setLeadError(
+        err instanceof Error
+          ? err.message
+          : 'No pudimos guardar tu contacto. Usa el botón de WhatsApp.'
+      );
+    } finally {
+      setLeadSaving(false);
+    }
   };
 
   const sendMessage = async (rawText: string) => {
+    ensureInlineOpenedTracked();
     const trimmed = rawText.trim();
     if (!trimmed || loading) return;
     if (trimmed.length > MAX_INPUT_CHARS) {
@@ -149,10 +260,11 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
     setMessages(nextMessages);
     setInput('');
     setError(null);
+    setConsentRevokeNotice(null);
     setLoading(true);
 
     try {
-      // Exclude static welcome greeting when sending user/assistant turns if only welcome existed
+      // Exclude static welcome greeting when sending user/assistant turns
       const apiMessages = nextMessages
         .filter((m) => m.id !== 'welcome')
         .map((m) => ({
@@ -166,6 +278,10 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
         body: JSON.stringify({
           messages: apiMessages,
           website: honeypot,
+          sessionId,
+          conversationId,
+          requestId: createUuid(),
+          saveConversationConsent,
         }),
       });
 
@@ -232,6 +348,9 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
   };
 
   const handleReset = () => {
+    setConversationId(createUuid());
+    setSaveConversationConsent(false);
+    setConsentRevokeNotice(null);
     setMessages([INITIAL_MESSAGE]);
     setInput('');
     setError(null);
@@ -245,8 +364,12 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
     setSummaryBudget('');
     setSummaryCustomization('');
     setCustomerName('');
+    setCustomerPhone('');
     setCustomerCity('');
     setSummaryNotes('');
+    setLeadConsentGiven(false);
+    setLeadSavedMessage(null);
+    setLeadError(null);
     setPreferences({
       purpose: null,
       teamOrStyle: null,
@@ -475,7 +598,20 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
               />
             </div>
 
-            <div className="sm:col-span-2">
+            <div>
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">
+                Tu WhatsApp / teléfono (opcional)
+              </label>
+              <input
+                type="tel"
+                value={customerPhone}
+                onChange={(e) => setCustomerPhone(e.target.value)}
+                placeholder="Ej: 3001234567"
+                className="w-full bg-[#121722] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none focus:border-[#E10600]"
+              />
+            </div>
+
+            <div>
               <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">
                 Ciudad / barrio (opcional, para envío)
               </label>
@@ -502,6 +638,54 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
             </div>
           </div>
 
+          {/* Registro voluntario de contacto comercial (Ley 1581 Colombia) */}
+          <div className="p-3.5 rounded-2xl bg-[#121722] border border-white/10 space-y-3">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="text-xs font-bold text-white flex items-center gap-1.5">
+                  <UserPlus className="w-3.5 h-3.5 text-[#E10600]" />
+                  ¿Prefieres que un asesor te escriba? (Opcional)
+                </p>
+                <p className="text-[11px] text-slate-400 mt-0.5">
+                  Si dejas tu nombre y teléfono arriba y aceptas, guardamos tu solicitud para seguimiento comercial.
+                </p>
+              </div>
+            </div>
+
+            <label className="flex items-start gap-2.5 text-[11px] text-slate-300 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={leadConsentGiven}
+                onChange={(e) => setLeadConsentGiven(e.target.checked)}
+                className="mt-0.5 rounded border-white/20 bg-black text-[#E10600] focus:ring-[#E10600]"
+              />
+              <span>
+                Autorizo a Q&apos;Parche el tratamiento de mis datos personales (nombre, teléfono y producto de interés) únicamente para contactarme sobre esta solicitud comercial (Ley 1581 de 2012, Colombia).
+              </span>
+            </label>
+
+            {leadError && (
+              <p className="text-[11px] text-red-400 font-semibold">{leadError}</p>
+            )}
+            {leadSavedMessage && (
+              <p className="text-[11px] text-emerald-400 font-semibold">{leadSavedMessage}</p>
+            )}
+
+            <button
+              type="button"
+              onClick={() => void handleSaveCommercialLead()}
+              disabled={leadSaving}
+              className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 disabled:opacity-50 text-xs font-bold text-white border border-white/10 transition-colors inline-flex items-center gap-1.5"
+            >
+              {leadSaving ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <UserPlus className="w-3.5 h-3.5 text-[#E10600]" />
+              )}
+              Guardar datos para que me contacten
+            </button>
+          </div>
+
           {/* Aviso de confirmación */}
           <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-200/90 space-y-1">
             <p className="font-bold">Sujeto a confirmación del vendedor:</p>
@@ -519,6 +703,16 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
             href={whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() =>
+              trackCommercialEvent({
+                eventType: 'whatsapp_clicked',
+                eventId: `wa-summary-${conversationId}-${Date.now()}`,
+                sessionId,
+                conversationId,
+                productId: selectedProductId || undefined,
+                metadata: { source: 'assistant_summary' },
+              })
+            }
             className="w-full py-4 px-6 rounded-2xl bg-[#25D366] hover:bg-[#20ba59] text-slate-950 font-black uppercase italic tracking-wide text-sm sm:text-base flex items-center justify-center gap-2.5 shadow-[0_8px_25px_rgba(37,211,102,0.3)] transition-all hover:-translate-y-0.5"
           >
             <MessageCircle className="w-5 h-5" />
@@ -598,7 +792,17 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
                               </button>
                               <Link
                                 to={item.route}
-                                onClick={onNavigateAway}
+                                onClick={() => {
+                                  trackCommercialEvent({
+                                    eventType: 'product_consulted',
+                                    eventId: `view-${conversationId}-${item.id}-${Date.now()}`,
+                                    sessionId,
+                                    conversationId,
+                                    productId: item.id,
+                                    metadata: { action: 'view_catalog' },
+                                  });
+                                  onNavigateAway?.();
+                                }}
                                 className="px-2.5 py-1 rounded-lg text-[10px] font-bold text-slate-300 hover:text-white bg-white/5 text-center"
                               >
                                 Ver
@@ -640,6 +844,15 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() =>
+                    trackCommercialEvent({
+                      eventType: 'whatsapp_clicked',
+                      eventId: `wa-error-${conversationId}-${Date.now()}`,
+                      sessionId,
+                      conversationId,
+                      metadata: { source: 'error_fallback' },
+                    })
+                  }
                   className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-400 hover:underline"
                 >
                   <MessageCircle className="w-3.5 h-3.5" />
@@ -688,6 +901,7 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
               <input
                 type="text"
                 value={input}
+                onFocus={ensureInlineOpenedTracked}
                 onChange={(e) => setInput(e.target.value.slice(0, MAX_INPUT_CHARS))}
                 placeholder="Ej: Para regalo, talla M, presupuesto $70.000..."
                 disabled={loading}
@@ -720,6 +934,44 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
                   <ShoppingBag className="w-3.5 h-3.5 text-[#E10600]" />
                   Finalizar y preparar pedido
                 </button>
+              )}
+            </div>
+
+            {/* Transparencia IA y consentimiento opcional */}
+            <div className="pt-2 border-t border-white/[0.06] space-y-1.5 text-[11px] text-slate-400">
+              <div className="flex items-start gap-1.5">
+                <ShieldCheck className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+                <span>
+                  Asistente con IA: por defecto no almacenamos el texto de tus mensajes; solo registramos métricas anónimas de uso y catálogo.
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="inline-flex items-center gap-2 text-slate-300 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={saveConversationConsent}
+                    onChange={(e) => {
+                      setSaveConversationConsent(e.target.checked);
+                      setConsentRevokeNotice(null);
+                    }}
+                    className="rounded border-white/20 bg-black text-[#E10600] focus:ring-[#E10600]"
+                  />
+                  <span>Autorizo guardar esta conversación (30 días) para mejorar la atención (opcional)</span>
+                </label>
+                {saveConversationConsent && hasUserMessages && (
+                  <button
+                    type="button"
+                    onClick={() => void handleRevokeConsent()}
+                    disabled={revokingConsent}
+                    className="inline-flex items-center gap-1 text-[11px] text-amber-300 hover:text-amber-200 underline"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                    Retirar y borrar historial
+                  </button>
+                )}
+              </div>
+              {consentRevokeNotice && (
+                <p className="text-[11px] text-emerald-400">{consentRevokeNotice}</p>
               )}
             </div>
           </form>

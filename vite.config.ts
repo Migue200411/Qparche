@@ -121,38 +121,59 @@ export default defineConfig(({ mode }) => {
               });
             });
 
-            // Dev API handler for /api/chat (delegates to Vercel serverless handler)
-            server.middlewares.use('/api/chat', async (req: IncomingMessage, res: ServerResponse) => {
-              if (!process.env.GEMINI_API_KEY && env.GEMINI_API_KEY) {
-                process.env.GEMINI_API_KEY = env.GEMINI_API_KEY;
+            const syncServerEnv = () => {
+              const serverEnvKeys = [
+                'GEMINI_API_KEY',
+                'GEMINI_MODEL',
+                'UPSTASH_REDIS_REST_URL',
+                'UPSTASH_REDIS_REST_TOKEN',
+                'KV_REST_API_URL',
+                'KV_REST_API_TOKEN',
+                'RATE_LIMIT_SALT',
+                'ALLOWED_ORIGINS',
+                'SUPABASE_URL',
+                'SUPABASE_SERVICE_ROLE_KEY',
+                'ADMIN_ALLOWED_EMAILS',
+                'DEFAULT_BUSINESS_ID',
+                'AI_RATE_LIMIT_HOURLY',
+                'AI_RATE_LIMIT_DAILY_GLOBAL',
+                'AI_MAX_OUTPUT_TOKENS',
+                'AI_MAX_INPUT_CHARS',
+                'AI_MAX_HISTORY_MESSAGES',
+                'AI_RETENTION_DAYS',
+              ];
+              for (const key of serverEnvKeys) {
+                if (!process.env[key] && env[key]) {
+                  process.env[key] = env[key];
+                }
               }
-              if (!process.env.GEMINI_MODEL && env.GEMINI_MODEL) {
-                process.env.GEMINI_MODEL = env.GEMINI_MODEL;
-              }
-              if (!process.env.UPSTASH_REDIS_REST_URL && env.UPSTASH_REDIS_REST_URL) {
-                process.env.UPSTASH_REDIS_REST_URL = env.UPSTASH_REDIS_REST_URL;
-              }
-              if (!process.env.UPSTASH_REDIS_REST_TOKEN && env.UPSTASH_REDIS_REST_TOKEN) {
-                process.env.UPSTASH_REDIS_REST_TOKEN = env.UPSTASH_REDIS_REST_TOKEN;
-              }
-              if (!process.env.KV_REST_API_URL && env.KV_REST_API_URL) {
-                process.env.KV_REST_API_URL = env.KV_REST_API_URL;
-              }
-              if (!process.env.KV_REST_API_TOKEN && env.KV_REST_API_TOKEN) {
-                process.env.KV_REST_API_TOKEN = env.KV_REST_API_TOKEN;
-              }
-              if (!process.env.RATE_LIMIT_SALT && env.RATE_LIMIT_SALT) {
-                process.env.RATE_LIMIT_SALT = env.RATE_LIMIT_SALT;
-              }
-              try {
-                const mod = await server.ssrLoadModule('/api/chat.ts');
-                await mod.default(req, res);
-              } catch (err) {
-                console.error('Dev /api/chat error:', err);
-                res.writeHead(500, { 'Content-Type': 'application/json' });
-                res.end(JSON.stringify({ error: 'Error interno del servidor en /api/chat.' }));
-              }
-            });
+            };
+
+            const ssrApiRoutes: Array<[string, string]> = [
+              ['/api/chat', '/api/chat.ts'],
+              ['/api/events', '/api/events.ts'],
+              ['/api/contacts', '/api/contacts.ts'],
+              ['/api/admin/dashboard', '/api/admin/dashboard.ts'],
+              ['/api/admin/conversations', '/api/admin/conversations.ts'],
+              ['/api/admin/contacts', '/api/admin/contacts.ts'],
+              ['/api/admin/config', '/api/admin/config.ts'],
+            ];
+
+            for (const [routePath, modulePath] of ssrApiRoutes) {
+              server.middlewares.use(routePath, async (req: IncomingMessage, res: ServerResponse) => {
+                syncServerEnv();
+                try {
+                  const mod = await server.ssrLoadModule(modulePath);
+                  await mod.default(req, res);
+                } catch (err) {
+                  console.error(`Dev ${routePath} error:`, err);
+                  if (!res.headersSent) {
+                    res.writeHead(500, { 'Content-Type': 'application/json' });
+                  }
+                  res.end(JSON.stringify({ error: `Error interno del servidor en ${routePath}.` }));
+                }
+              });
+            }
           }
         }
       ],

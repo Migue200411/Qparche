@@ -1,6 +1,11 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { X, Sparkles } from 'lucide-react';
 import ShirtAssistant from './ShirtAssistant';
+import {
+  createUuid,
+  getOrCreateAnonymousSessionId,
+  trackCommercialEvent,
+} from '../services/analyticsClient';
 
 interface AssistantDrawerProps {
   isOpen: boolean;
@@ -8,8 +13,19 @@ interface AssistantDrawerProps {
 }
 
 const AssistantDrawer: React.FC<AssistantDrawerProps> = ({ isOpen, onClose }) => {
+  const openCountRef = useRef(0);
+
   useEffect(() => {
     if (!isOpen) return;
+    openCountRef.current += 1;
+    const sessionId = getOrCreateAnonymousSessionId();
+    trackCommercialEvent({
+      eventType: 'assistant_opened',
+      eventId: `drawer-open-${sessionId}-${openCountRef.current}-${createUuid().slice(0, 8)}`,
+      sessionId,
+      metadata: { placement: 'drawer' },
+    });
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
