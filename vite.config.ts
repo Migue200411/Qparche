@@ -135,6 +135,15 @@ export default defineConfig(({ mode }) => {
               if (!process.env.UPSTASH_REDIS_REST_TOKEN && env.UPSTASH_REDIS_REST_TOKEN) {
                 process.env.UPSTASH_REDIS_REST_TOKEN = env.UPSTASH_REDIS_REST_TOKEN;
               }
+              if (!process.env.KV_REST_API_URL && env.KV_REST_API_URL) {
+                process.env.KV_REST_API_URL = env.KV_REST_API_URL;
+              }
+              if (!process.env.KV_REST_API_TOKEN && env.KV_REST_API_TOKEN) {
+                process.env.KV_REST_API_TOKEN = env.KV_REST_API_TOKEN;
+              }
+              if (!process.env.RATE_LIMIT_SALT && env.RATE_LIMIT_SALT) {
+                process.env.RATE_LIMIT_SALT = env.RATE_LIMIT_SALT;
+              }
               try {
                 const mod = await server.ssrLoadModule('/api/chat.ts');
                 await mod.default(req, res);

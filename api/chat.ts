@@ -4,6 +4,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { GoogleGenAI, Type } from '@google/genai';
+import { Redis } from '@upstash/redis';
 
 interface VercelNodeRequest extends IncomingMessage {
   body?: unknown;
@@ -32,6 +33,7 @@ interface RateLimitResult {
   resetAtEpochSec: number;
   retryAfterSec: number;
   store: 'upstash-redis' | 'local-file' | 'misconfigured';
+  diagCode?: string;
   error?: string;
 }
 
@@ -259,16 +261,157 @@ const RATE_LIMIT_RULES: RateLimitRule[] = [
 const LOCAL_STORE_PATH = path.join(os.tmpdir(), 'qparche-chat-ratelimit.json');
 let memoryFallback = new Map<string, LocalBucketEntry>();
 
-function getRedisCredentials(): { url: string; token: string } | null {
-  const url =
-    process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || '';
-  const token =
-    process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || '';
+interface ResolvedRedisConfig {
+  url: string;
+  token: string;
+  safeHost: string;
+  source: 'upstash' | 'vercel-kv';
+}
 
-  if (url && token) {
-    return { url: url.replace(/\/+$/, ''), token };
+interface RedisDiagnostic {
+  code:
+    | 'RATE_LIMIT_MISSING_ENV'
+    | 'RATE_LIMIT_INVALID_URL'
+    | 'RATE_LIMIT_AUTH_FAILED'
+    | 'RATE_LIMIT_TIMEOUT'
+    | 'RATE_LIMIT_CONNECTION_FAILED'
+    | 'RATE_LIMIT_UNAVAILABLE';
+  reason: string;
+  httpStatus?: number;
+}
+
+const REDIS_TIMEOUT_MS = 4000;
+let cachedRedisSignature = '';
+let cachedRedisClient: Redis | null = null;
+
+function cleanEnvValue(value: string | undefined): string {
+  if (!value) return '';
+  let cleaned = value.trim();
+  if (
+    (cleaned.startsWith('"') && cleaned.endsWith('"')) ||
+    (cleaned.startsWith("'") && cleaned.endsWith("'"))
+  ) {
+    cleaned = cleaned.slice(1, -1).trim();
   }
-  return null;
+  return cleaned;
+}
+
+function logRateLimitDiag(payload: Record<string, unknown>): void {
+  console.error('[QParche][RateLimit]', JSON.stringify(payload));
+}
+
+interface ResolveRedisResult {
+  ok: boolean;
+  config?: ResolvedRedisConfig;
+  diag?: RedisDiagnostic;
+}
+
+function resolveRedisConfig(): ResolveRedisResult {
+  const upstashUrl = cleanEnvValue(process.env.UPSTASH_REDIS_REST_URL);
+  const upstashToken = cleanEnvValue(process.env.UPSTASH_REDIS_REST_TOKEN);
+  const kvUrl = cleanEnvValue(process.env.KV_REST_API_URL);
+  const kvToken = cleanEnvValue(process.env.KV_REST_API_TOKEN);
+
+  const hasUpstashPair = Boolean(upstashUrl && upstashToken);
+  const hasKvPair = Boolean(kvUrl && kvToken);
+
+  if (!hasUpstashPair && !hasKvPair) {
+    logRateLimitDiag({
+      event: 'redis_config_missing',
+      vercelEnv: process.env.VERCEL_ENV || 'local',
+      nodeEnv: process.env.NODE_ENV || 'unknown',
+      hasUpstashUrl: Boolean(upstashUrl),
+      hasUpstashToken: Boolean(upstashToken),
+      hasKvUrl: Boolean(kvUrl),
+      hasKvToken: Boolean(kvToken),
+    });
+    return {
+      ok: false,
+      diag: {
+        code: 'RATE_LIMIT_MISSING_ENV',
+        reason: 'missing_credentials',
+      },
+    };
+  }
+
+  const rawUrl = hasUpstashPair ? upstashUrl : kvUrl;
+  const token = hasUpstashPair ? upstashToken : kvToken;
+  const source: 'upstash' | 'vercel-kv' = hasUpstashPair ? 'upstash' : 'vercel-kv';
+  const normalizedUrl = rawUrl.replace(/\/+$/, '');
+
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(normalizedUrl);
+  } catch {
+    logRateLimitDiag({
+      event: 'redis_invalid_url',
+      source,
+      vercelEnv: process.env.VERCEL_ENV || 'local',
+      hasScheme: /^https?:\/\//i.test(normalizedUrl),
+      length: normalizedUrl.length,
+    });
+    return {
+      ok: false,
+      diag: {
+        code: 'RATE_LIMIT_INVALID_URL',
+        reason: 'invalid_url_syntax',
+      },
+    };
+  }
+
+  const isProd = process.env.VERCEL_ENV === 'production';
+  const validProtocol = isProd
+    ? parsedUrl.protocol === 'https:'
+    : parsedUrl.protocol === 'https:' || parsedUrl.protocol === 'http:';
+
+  if (!validProtocol || !parsedUrl.hostname) {
+    logRateLimitDiag({
+      event: 'redis_invalid_url_protocol',
+      source,
+      protocol: parsedUrl.protocol,
+      hasHostname: Boolean(parsedUrl.hostname),
+      vercelEnv: process.env.VERCEL_ENV || 'local',
+    });
+    return {
+      ok: false,
+      diag: {
+        code: 'RATE_LIMIT_INVALID_URL',
+        reason: 'invalid_url_protocol_or_host',
+      },
+    };
+  }
+
+  return {
+    ok: true,
+    config: {
+      url: normalizedUrl,
+      token,
+      safeHost: parsedUrl.hostname,
+      source,
+    },
+  };
+}
+
+function getRedisClient(config: ResolvedRedisConfig): Redis {
+  const signature = `${config.url}::${crypto
+    .createHash('sha256')
+    .update(config.token)
+    .digest('hex')
+    .slice(0, 12)}`;
+
+  if (!cachedRedisClient || cachedRedisSignature !== signature) {
+    cachedRedisClient = new Redis({
+      url: config.url,
+      token: config.token,
+      retry: {
+        retries: 1,
+        backoff: (retryCount) => retryCount * 100,
+      },
+    });
+    cachedRedisSignature = signature;
+  }
+
+  return cachedRedisClient;
 }
 
 function hashIdentifier(rawId: string): string {
@@ -280,35 +423,104 @@ function hashIdentifier(rawId: string): string {
     .slice(0, 24);
 }
 
+async function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          reject(new Error('RATE_LIMIT_TIMEOUT'));
+        }, timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+function classifyRedisError(err: unknown): RedisDiagnostic {
+  const errObj = err as {
+    name?: string;
+    code?: string;
+    status?: number;
+    message?: string;
+    cause?: { code?: string; message?: string };
+  };
+  const message = (errObj?.message || '').toLowerCase();
+  const causeCode = (errObj?.cause?.code || errObj?.code || '').toUpperCase();
+  const status = typeof errObj?.status === 'number' ? errObj.status : undefined;
+
+  if (
+    status === 401 ||
+    status === 403 ||
+    message.includes('unauthorized') ||
+    message.includes('wrongpass') ||
+    message.includes('noperm') ||
+    message.includes('invalid token') ||
+    message.includes('401') ||
+    message.includes('403')
+  ) {
+    return {
+      code: 'RATE_LIMIT_AUTH_FAILED',
+      reason: 'auth_failed',
+      httpStatus: status ?? (message.includes('403') || message.includes('noperm') ? 403 : 401),
+    };
+  }
+
+  if (
+    message.includes('rate_limit_timeout') ||
+    errObj?.name === 'TimeoutError' ||
+    errObj?.name === 'AbortError' ||
+    causeCode === 'ETIMEDOUT'
+  ) {
+    return {
+      code: 'RATE_LIMIT_TIMEOUT',
+      reason: 'timeout',
+    };
+  }
+
+  if (
+    causeCode === 'ENOTFOUND' ||
+    causeCode === 'ECONNREFUSED' ||
+    causeCode === 'ECONNRESET' ||
+    message.includes('fetch failed') ||
+    message.includes('network')
+  ) {
+    return {
+      code: 'RATE_LIMIT_CONNECTION_FAILED',
+      reason: causeCode || 'network_error',
+    };
+  }
+
+  return {
+    code: 'RATE_LIMIT_UNAVAILABLE',
+    reason: errObj?.name || 'unexpected_redis_error',
+    httpStatus: status,
+  };
+}
+
 async function checkUpstashRedis(
   clientKey: string,
-  redis: { url: string; token: string }
+  config: ResolvedRedisConfig
 ): Promise<RateLimitResult> {
   const nowSec = Math.floor(Date.now() / 1000);
-  const commands: Array<[string, ...Array<string | number>]> = [];
+  const redis = getRedisClient(config);
+  const pipeline = redis.pipeline();
 
   for (const rule of RATE_LIMIT_RULES) {
     const bucket = Math.floor(nowSec / rule.windowSeconds);
     const key = `qp:rl:${rule.name}:${clientKey}:${bucket}`;
-    commands.push(['INCR', key]);
-    commands.push(['EXPIRE', key, rule.windowSeconds + 10]);
+    pipeline.incr(key);
+    pipeline.expire(key, rule.windowSeconds + 10);
   }
 
-  const response = await fetch(`${redis.url}/pipeline`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${redis.token}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(commands),
-    signal: AbortSignal.timeout(4000),
-  });
+  const results = await withTimeout(pipeline.exec<unknown[]>(), REDIS_TIMEOUT_MS);
 
-  if (!response.ok) {
-    throw new Error(`Redis REST error: ${response.status}`);
+  if (!Array.isArray(results) || results.length < RATE_LIMIT_RULES.length * 2) {
+    throw new Error('REDIS_INVALID_PIPELINE_RESULT');
   }
 
-  const results = (await response.json()) as Array<{ result?: number; error?: string }>;
   let mostRestrictiveRemaining = Infinity;
   let primaryLimit = RATE_LIMIT_RULES[1].maxRequests;
   let primaryReset =
@@ -317,7 +529,13 @@ async function checkUpstashRedis(
 
   for (let i = 0; i < RATE_LIMIT_RULES.length; i++) {
     const rule = RATE_LIMIT_RULES[i];
-    const count = Number(results[i * 2]?.result ?? 0);
+    const rawCount = results[i * 2];
+    const count = typeof rawCount === 'number' ? rawCount : Number(rawCount);
+
+    if (!Number.isFinite(count) || count < 1) {
+      throw new Error('REDIS_INVALID_COUNTER_VALUE');
+    }
+
     const bucketEnd = (Math.floor(nowSec / rule.windowSeconds) + 1) * rule.windowSeconds;
     const remaining = Math.max(0, rule.maxRequests - count);
 
@@ -429,43 +647,58 @@ async function checkLocalFileStore(clientKey: string): Promise<RateLimitResult> 
 
 async function enforceRateLimit(rawIp: string): Promise<RateLimitResult> {
   const clientKey = hashIdentifier(rawIp || 'unknown');
-  const redis = getRedisCredentials();
+  const isVercelProd = process.env.VERCEL_ENV === 'production';
+  const resolved = resolveRedisConfig();
 
-  if (redis) {
-    try {
-      return await checkUpstashRedis(clientKey, redis);
-    } catch (err) {
-      console.error('Persistent Redis rate limiter failed:', err);
-      const allowFallback = process.env.ALLOW_IN_MEMORY_RATE_LIMIT === 'true';
-      if (process.env.VERCEL_ENV === 'production' && !allowFallback) {
-        return {
-          allowed: false,
-          limit: 0,
-          remaining: 0,
-          resetAtEpochSec: Math.floor(Date.now() / 1000) + 60,
-          retryAfterSec: 60,
-          store: 'misconfigured',
-          error:
-            'El servicio de límites persistentes no está disponible temporalmente. Intenta de nuevo en unos segundos.',
-        };
-      }
+  if (!resolved.ok || !resolved.config) {
+    const diagCode = resolved.diag?.code || 'RATE_LIMIT_MISSING_ENV';
+    if (isVercelProd) {
+      return {
+        allowed: false,
+        limit: 0,
+        remaining: 0,
+        resetAtEpochSec: Math.floor(Date.now() / 1000) + 60,
+        retryAfterSec: 60,
+        store: 'misconfigured',
+        diagCode,
+        error:
+          diagCode === 'RATE_LIMIT_INVALID_URL'
+            ? 'La variable UPSTASH_REDIS_REST_URL tiene un formato inválido en producción.'
+            : 'Configura UPSTASH_REDIS_REST_URL y UPSTASH_REDIS_REST_TOKEN en producción para habilitar el asistente.',
+      };
     }
+    return checkLocalFileStore(clientKey);
   }
 
-  const isVercelProd = process.env.VERCEL_ENV === 'production';
-  const allowDevFallback = process.env.ALLOW_IN_MEMORY_RATE_LIMIT === 'true';
+  try {
+    return await checkUpstashRedis(clientKey, resolved.config);
+  } catch (err) {
+    const diag = classifyRedisError(err);
+    logRateLimitDiag({
+      event: 'redis_runtime_error',
+      code: diag.code,
+      reason: diag.reason,
+      httpStatus: diag.httpStatus ?? null,
+      source: resolved.config.source,
+      redisHost: resolved.config.safeHost,
+      vercelEnv: process.env.VERCEL_ENV || 'local',
+    });
 
-  if (isVercelProd && !allowDevFallback) {
-    return {
-      allowed: false,
-      limit: 0,
-      remaining: 0,
-      resetAtEpochSec: Math.floor(Date.now() / 1000) + 60,
-      retryAfterSec: 60,
-      store: 'misconfigured',
-      error:
-        'Configura UPSTASH_REDIS_REST_URL y UPSTASH_REDIS_REST_TOKEN para habilitar límites persistentes en producción.',
-    };
+    if (isVercelProd) {
+      return {
+        allowed: false,
+        limit: 0,
+        remaining: 0,
+        resetAtEpochSec: Math.floor(Date.now() / 1000) + 60,
+        retryAfterSec: 60,
+        store: 'misconfigured',
+        diagCode: diag.code,
+        error:
+          diag.code === 'RATE_LIMIT_AUTH_FAILED'
+            ? 'Error de autenticación con el servicio de límites persistentes (verifica UPSTASH_REDIS_REST_TOKEN).'
+            : 'El servicio de límites persistentes no pudo responder en este momento. Intenta de nuevo en unos segundos.',
+      };
+    }
   }
 
   return checkLocalFileStore(clientKey);
@@ -607,11 +840,15 @@ async function processChatRequest(params: {
     if (rate.store === 'misconfigured') {
       return {
         status: 503,
-        headers: rateHeaders,
+        headers: {
+          ...rateHeaders,
+          ...(rate.diagCode ? { 'X-RateLimit-Reason': rate.diagCode } : {}),
+        },
         body: {
           error:
             rate.error ||
-            'El limitador persistente de consumo no está configurado en producción.',
+            'El limitador persistente de consumo no está disponible en producción.',
+          code: rate.diagCode || 'RATE_LIMIT_UNAVAILABLE',
         },
       };
     }
