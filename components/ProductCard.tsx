@@ -6,192 +6,160 @@ import ImageViewer from './ImageViewer';
 import ProductGallery from './ProductGallery';
 
 interface ProductCardProps {
-    product: Product;
-    category: Category;
-    isF1: boolean;
-    teamColor?: string;
+  product: Product;
+  category: Category;
+  isF1: boolean;
+  teamColor?: string;
 }
 
 const ProductCard: React.FC<ProductCardProps> = ({ product, category, isF1, teamColor }) => {
-    const [selectedSize, setSelectedSize] = useState<ShirtSize>(ShirtSize.M);
-    const [viewerOpen, setViewerOpen] = useState(false);
-    const [viewerIdx, setViewerIdx] = useState(0);
-    const waNumber = "573004945790";
-    const gallery = product.gallery;
+  const [selectedSize, setSelectedSize] = useState<ShirtSize>(ShirtSize.M);
+  const [viewerOpen, setViewerOpen] = useState(false);
+  const [viewerIdx, setViewerIdx] = useState(0);
+  const waNumber = '573004945790';
+  const gallery = product.gallery;
 
-    const openViewer = (src: string) => {
-        if (gallery) {
-            const idx = gallery.findIndex(g => g.src === src);
-            setViewerIdx(idx >= 0 ? idx : 0);
-        }
-        setViewerOpen(true);
-    };
+  const openViewer = (src: string) => {
+    if (gallery) {
+      const idx = gallery.findIndex((g) => g.src === src);
+      setViewerIdx(idx >= 0 ? idx : 0);
+    }
+    setViewerOpen(true);
+  };
 
-    const viewerSrc = gallery ? gallery[viewerIdx]?.src ?? product.image : product.image;
-    const viewerLabel = gallery ? gallery[viewerIdx]?.label : undefined;
-    const viewerPrev = gallery && viewerIdx > 0 ? () => setViewerIdx(viewerIdx - 1) : undefined;
-    const viewerNext = gallery && viewerIdx < (gallery.length - 1) ? () => setViewerIdx(viewerIdx + 1) : undefined;
+  const viewerSrc = gallery ? gallery[viewerIdx]?.src ?? product.image : product.image;
+  const viewerLabel = gallery ? gallery[viewerIdx]?.label : undefined;
+  const viewerPrev = gallery && viewerIdx > 0 ? () => setViewerIdx(viewerIdx - 1) : undefined;
+  const viewerNext = gallery && viewerIdx < gallery.length - 1 ? () => setViewerIdx(viewerIdx + 1) : undefined;
 
-    const handleOrder = () => {
-        const collectionName = isF1 ? 'Fórmula 1' : category.charAt(0).toUpperCase() + category.slice(1);
-        const base = `Hola Q'Parche, quiero hacer un pedido:
+  const handleOrder = () => {
+    const collectionName = isF1
+      ? 'Fórmula 1'
+      : category.charAt(0).toUpperCase() + category.slice(1);
+    const base = `Hola Q'Parche, quiero hacer un pedido:
 
 Producto: ${product.name}
 Colección: ${collectionName}
 Talla: ${selectedSize}
-Precio: $${product.price.toLocaleString()}`;
-        const message = isF1
-            ? `${base}
+Precio: $${product.price.toLocaleString('es-CO')} COP`;
+    const message = isF1
+      ? `${base}
 
 Personalización (nombre y número): (completar)
 Pago: 50% anticipo · 50% contra entrega`
-            : base;
+      : base;
 
-        const url = `https://wa.me/${waNumber}?text=${encodeURIComponent(message)}`;
-        window.open(url, '_blank');
-    };
+    const url = `https://wa.me/${waNumber}?text=${encodeURIComponent(message)}`;
+    const link = document.createElement('a');
+    link.href = url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.click();
+  };
 
-    const buttonStyle = isF1 && teamColor
-        ? { backgroundColor: teamColor }
-        : undefined;
-
-    const buttonClasses = isF1
-        ? teamColor
-            ? 'hover:brightness-110 hover:shadow-lg'
-            : 'bg-red-600 hover:bg-red-700 shadow-red-100 hover:shadow-lg hover:shadow-red-200'
-        : 'bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 shadow-orange-200 hover:shadow-lg hover:shadow-orange-300';
-
-    const priceTagStyle = isF1 && teamColor
-        ? { backgroundColor: teamColor }
-        : undefined;
-
-    const priceTagClasses = isF1
-        ? teamColor
-            ? 'text-white'
-            : 'bg-red-600 text-white'
-        : 'bg-white/95 backdrop-blur text-slate-900 border border-slate-100';
-
-    const borderClasses = isF1
-        ? 'border-slate-200/50 hover:shadow-lg'
-        : 'border-orange-200/40 hover:shadow-orange-200/50';
-
-    return (
+  return (
+    <article className="bg-white rounded-2xl overflow-hidden transition-all duration-300 border border-slate-200/90 shadow-[0_6px_20px_rgba(15,23,42,0.05)] hover:shadow-[0_18px_40px_rgba(15,23,42,0.10)] hover:border-slate-300 flex flex-col h-full group hover:-translate-y-1">
+      {/* Studio Image / Gallery */}
+      {product.gallery ? (
+        <ProductGallery
+          images={product.gallery}
+          alt={product.name}
+          price={product.price}
+          teamColor={isF1 ? teamColor : undefined}
+          onExpand={openViewer}
+        />
+      ) : (
         <div
-            className={`rounded-2xl overflow-hidden transition-all duration-300 border flex flex-col h-full group hover:-translate-y-[4px] ${borderClasses}`}
-            style={{
-                backgroundColor: '#111722',
-                boxShadow: '0 15px 40px rgba(0,0,0,0.35)',
-                border: '1px solid rgba(255,255,255,0.06)'
-            }}
-            onMouseEnter={(e: React.MouseEvent<HTMLDivElement>) => (e.currentTarget.style.boxShadow = '0 22px 50px rgba(0,0,0,0.45)')}
-            onMouseLeave={(e: React.MouseEvent<HTMLDivElement>) => (e.currentTarget.style.boxShadow = '0 15px 40px rgba(0,0,0,0.35)')}
+          className="aspect-[4/5] w-full overflow-hidden bg-slate-50 relative cursor-pointer"
+          onClick={() => openViewer(product.image)}
         >
-            {/* Image / Gallery */}
-            {product.gallery ? (
-                <ProductGallery
-                    images={product.gallery}
-                    alt={product.name}
-                    price={product.price}
-                    teamColor={isF1 ? teamColor : undefined}
-                    priceTagClasses={priceTagClasses}
-                    priceTagStyle={priceTagStyle}
-                    onExpand={openViewer}
-                />
-            ) : (
-                <div className="aspect-[4/5] w-full overflow-hidden bg-[#0e1117] relative cursor-pointer" onClick={() => openViewer(product.image)}>
-                    <img
-                        src={product.image}
-                        alt={product.name}
-                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                        style={{ filter: 'brightness(1.08) contrast(1.04)' }}
-                    />
-                    <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors duration-300 flex items-center justify-center">
-                        <div className="w-10 h-10 bg-white/10 backdrop-blur-md rounded-full flex items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-all shadow-lg group-hover:scale-100 scale-90 border border-white/20">
-                            <Expand className="w-5 h-5" />
-                        </div>
-                    </div>
-                    <div
-                        className={`absolute top-3 right-3 font-black px-3 py-1.5 rounded-lg text-sm shadow-md transition-colors duration-300 ${priceTagClasses}`}
-                        style={priceTagStyle}
-                    >
-                        ${product.price.toLocaleString()}
-                    </div>
-                    {isF1 && teamColor && (
-                        <div className="absolute bottom-0 left-0 right-0 h-1.5 transition-all duration-500" style={{ backgroundColor: teamColor }} />
-                    )}
-                </div>
-            )}
-
-            {/* Image Viewer Modal */}
-            <ImageViewer
-                src={viewerSrc}
-                alt={product.name}
-                isOpen={viewerOpen}
-                onClose={() => setViewerOpen(false)}
-                onPrev={viewerPrev}
-                onNext={viewerNext}
-                imageLabel={viewerLabel}
-                imageIndex={gallery ? viewerIdx : undefined}
-                imageCount={gallery ? gallery.length : undefined}
-            />
-
-            {/* Card Body */}
-            <div className="p-5 flex-1 flex flex-col">
-                <h3 className="text-base font-black text-white mb-0.5 leading-tight">{product.name}</h3>
-                <p className="text-slate-400 text-xs mb-4 line-clamp-2 font-medium" style={{ opacity: 0.8 }}>{product.description}</p>
-
-                <div className="mt-auto space-y-4">
-                    {/* Info Tags */}
-                    <div className="flex flex-wrap gap-1.5">
-                        {isF1 ? (
-                            <>
-                                <span className="text-[9px] font-bold text-indigo-400 bg-indigo-500/10 border border-indigo-500/20 px-2 py-0.5 rounded-md uppercase tracking-wider">
-                                    Personalización incluida
-                                </span>
-                                <span className="text-[9px] font-bold text-green-400 bg-green-500/10 border border-green-500/20 px-2 py-0.5 rounded-md uppercase tracking-wider">
-                                    Pago 50/50
-                                </span>
-                            </>
-                        ) : (
-                            <>
-                                <span className="text-[9px] font-bold text-green-400 bg-green-500/10 border border-green-500/20 px-2 py-0.5 rounded-md uppercase tracking-wider">
-                                    Envío Gratis BQ
-                                </span>
-                                <span className="text-[9px] font-bold text-slate-400 bg-slate-500/10 border border-slate-500/20 px-2 py-0.5 rounded-md uppercase tracking-wider">
-                                    Precio Final
-                                </span>
-                            </>
-                        )}
-                    </div>
-
-                    {/* Size Selector */}
-                    <div>
-                        <label className="block text-[10px] font-bold text-slate-500 mb-2 uppercase tracking-[0.15em]">Talla</label>
-                        <SizeSelector
-                            selectedSize={selectedSize}
-                            onSizeChange={setSelectedSize}
-                            compact
-                        />
-                    </div>
-
-                    {/* CTA Button */}
-                    <button
-                        onClick={handleOrder}
-                        className={`w-full text-white font-black rounded-[16px] flex flex-col items-center justify-center transition-all hover:-translate-y-0.5 shadow-md active:scale-[0.98] ${buttonClasses}`}
-                        style={{ minHeight: '56px', ...(buttonStyle ?? {}), ...(isF1 && !teamColor ? { boxShadow: '0 8px 20px rgba(225,6,0,0.25)' } : {}) }}
-                    >
-                        <div className="flex items-center gap-2 italic uppercase text-sm">
-                            <MessageCircle className="w-4 h-4" />
-                            Personalizar y Pedir
-                        </div>
-                        <span className="text-[9px] opacity-70 font-bold uppercase tracking-widest mt-0.5">
-                            {isF1 ? 'Reserva con el 50%' : 'Recibe en Barranquilla'}
-                        </span>
-                    </button>
-                </div>
+          <img
+            src={product.image}
+            alt={product.name}
+            loading="lazy"
+            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+          />
+          <div className="absolute inset-0 bg-slate-900/0 group-hover:bg-slate-900/5 transition-colors duration-300 flex items-center justify-center">
+            <div className="w-10 h-10 bg-white/95 backdrop-blur-sm rounded-full flex items-center justify-center text-slate-900 opacity-0 group-hover:opacity-100 transition-all shadow-md scale-90 group-hover:scale-100 border border-slate-200">
+              <Expand className="w-4 h-4" />
             </div>
+          </div>
+          <div className="absolute top-3 right-3 bg-white/95 backdrop-blur-sm text-slate-900 border border-slate-200/80 font-extrabold px-3 py-1 rounded-lg text-xs shadow-sm tabular-nums">
+            ${product.price.toLocaleString('es-CO')} COP
+          </div>
+          {isF1 && teamColor && (
+            <div className="absolute bottom-0 left-0 right-0 h-1" style={{ backgroundColor: teamColor }} />
+          )}
         </div>
-    );
+      )}
+
+      {/* Lightbox Modal */}
+      <ImageViewer
+        src={viewerSrc}
+        alt={product.name}
+        isOpen={viewerOpen}
+        onClose={() => setViewerOpen(false)}
+        onPrev={viewerPrev}
+        onNext={viewerNext}
+        imageLabel={viewerLabel}
+        imageIndex={gallery ? viewerIdx : undefined}
+        imageCount={gallery ? gallery.length : undefined}
+      />
+
+      {/* Card Content */}
+      <div className="p-5 flex-1 flex flex-col">
+        <div className="flex items-start justify-between gap-2 mb-1.5">
+          <h3 className="text-lg font-display font-extrabold text-slate-900 uppercase italic tracking-tight leading-tight">
+            {product.name}
+          </h3>
+          {isF1 && teamColor && (
+            <span
+              className="w-2.5 h-2.5 rounded-full shrink-0 mt-1.5 ring-1 ring-slate-200"
+              style={{ backgroundColor: teamColor }}
+              aria-hidden="true"
+            />
+          )}
+        </div>
+
+        <p className="text-slate-600 text-xs mb-3 line-clamp-2 leading-relaxed">
+          {product.description}
+        </p>
+
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-4">
+          {isF1
+            ? 'Nombre y número incluidos · Pago 50/50'
+            : 'Envío gratis BQ · Precio final'}
+        </p>
+
+        <div className="mt-auto space-y-4">
+          <div>
+            <label className="block text-[10px] font-bold text-slate-500 mb-2 uppercase tracking-[0.16em]">
+              Selecciona tu talla
+            </label>
+            <SizeSelector
+              selectedSize={selectedSize}
+              onSizeChange={setSelectedSize}
+              compact
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={handleOrder}
+            className="w-full min-h-[52px] bg-[#E10600] hover:bg-red-700 text-white font-extrabold rounded-xl flex flex-col items-center justify-center transition-all hover:-translate-y-0.5 shadow-[0_6px_18px_rgba(225,6,0,0.20)] active:scale-[0.98] px-4 py-2"
+          >
+            <span className="flex items-center gap-2 uppercase italic text-sm tracking-wide">
+              <MessageCircle className="w-4 h-4 shrink-0" />
+              Personalizar y Pedir
+            </span>
+            <span className="text-[10px] text-white/85 font-semibold tracking-wider">
+              {isF1 ? 'Reserva con el 50% por WhatsApp' : 'Pedir en Barranquilla'}
+            </span>
+          </button>
+        </div>
+      </div>
+    </article>
+  );
 };
 
 export default ProductCard;

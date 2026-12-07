@@ -96,7 +96,6 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
     notes: null,
   });
 
-  // Editable summary fields
   const [selectedProductId, setSelectedProductId] = useState<string>('');
   const [summarySize, setSummarySize] = useState<string>('Por confirmar con el vendedor');
   const [summaryPurpose, setSummaryPurpose] = useState<string>('Por definir');
@@ -228,7 +227,7 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
         website: honeypot,
       });
       setLeadSavedMessage(
-        'Contacto guardado con autorización. Un asesor de Q\'Parche te escribirá pronto.'
+        "Contacto guardado con autorización. Un asesor de Q'Parche te escribirá pronto."
       );
     } catch (err) {
       setLeadError(
@@ -264,7 +263,6 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
     setLoading(true);
 
     try {
-      // Exclude static welcome greeting when sending user/assistant turns
       const apiMessages = nextMessages
         .filter((m) => m.id !== 'welcome')
         .map((m) => ({
@@ -425,18 +423,18 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
   const hasUserMessages = messages.some((m) => m.role === 'user');
 
   return (
-    <div className="rounded-3xl border border-white/10 bg-[#121722] shadow-[0_20px_60px_rgba(0,0,0,0.55)] overflow-hidden flex flex-col">
+    <div className="rounded-3xl border border-slate-300/90 bg-white shadow-[0_20px_55px_rgba(15,23,42,0.10)] overflow-hidden flex flex-col">
       {/* Header del Asistente */}
-      <div className="px-4 sm:px-6 py-4 bg-gradient-to-r from-[#181f2e] via-[#141a26] to-[#230c10] border-b border-white/[0.08] flex items-center justify-between gap-3">
+      <div className="px-4 sm:px-6 py-4 bg-slate-900 border-b-2 border-[#E10600] flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-2xl bg-[#E10600]/15 border border-[#E10600]/35 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-2xl bg-[#E10600]/20 border border-[#E10600]/50 flex items-center justify-center shrink-0">
             <Sparkles className="w-5 h-5 text-[#E10600]" />
           </div>
           <div className="min-w-0">
-            <h3 className="font-display font-black text-white text-sm sm:text-base uppercase italic tracking-tight truncate">
+            <h3 className="font-display font-extrabold text-white text-base sm:text-lg uppercase italic tracking-tight truncate">
               Asesor Q&apos;Parche IA
             </h3>
-            <p className="text-[11px] sm:text-xs text-slate-400 font-medium truncate">
+            <p className="text-[11px] sm:text-xs text-slate-300 font-medium truncate">
               Recomendaciones reales del catálogo · Barranquilla
             </p>
           </div>
@@ -447,13 +445,13 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
             <button
               type="button"
               onClick={() => setShowSummary(true)}
-              className={`px-3 py-2 rounded-xl text-xs font-black uppercase italic tracking-wide flex items-center gap-1.5 transition-all ${
+              className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-extrabold uppercase italic tracking-wide flex items-center gap-1.5 transition-all shadow-sm ${
                 readyToFinalize
-                  ? 'bg-[#E10600] text-white shadow-[0_4px_16px_rgba(225,6,0,0.4)] hover:bg-red-600'
-                  : 'bg-white/10 text-white hover:bg-white/15 border border-white/10'
+                  ? 'bg-[#E10600] text-white hover:bg-red-600'
+                  : 'bg-white text-slate-900 hover:bg-slate-100'
               }`}
             >
-              <ClipboardCheck className="w-3.5 h-3.5" />
+              <ClipboardCheck className="w-3.5 h-3.5 text-current" />
               <span className="hidden sm:inline">Finalizar</span>
               <span className="sm:hidden">Resumen</span>
             </button>
@@ -462,7 +460,7 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
             type="button"
             onClick={handleReset}
             title="Reiniciar conversación"
-            className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border border-white/10 transition-colors"
+            className="min-w-[40px] min-h-[40px] p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition-colors flex items-center justify-center"
             aria-label="Reiniciar conversación"
           >
             <RotateCcw className="w-4 h-4" />
@@ -472,20 +470,20 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
 
       {/* Vista de Resumen Final */}
       {showSummary ? (
-        <div className="p-4 sm:p-6 space-y-5 bg-[#0e121a]">
+        <div className="p-4 sm:p-6 space-y-5 bg-slate-50/70">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h4 className="font-display font-black text-lg sm:text-xl text-white uppercase italic">
+              <h4 className="font-display font-extrabold text-xl sm:text-2xl text-slate-900 uppercase italic">
                 Resumen de tu Solicitud
               </h4>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-slate-600">
                 Revisa o ajusta tus datos antes de abrir WhatsApp.
               </p>
             </div>
             <button
               type="button"
               onClick={() => setShowSummary(false)}
-              className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-bold text-slate-300 border border-white/10 flex items-center gap-1.5"
+              className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-bold text-white flex items-center gap-1.5 shadow-sm"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               Volver al chat
@@ -494,13 +492,13 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
-              <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-1.5">
                 Camiseta del catálogo
               </label>
               <select
                 value={selectedProductId}
                 onChange={(e) => setSelectedProductId(e.target.value)}
-                className="w-full bg-[#121722] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#E10600]"
+                className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-[#E10600]"
               >
                 <option value="">Por definir con el vendedor</option>
                 {ALL_CATALOG_ITEMS.map((item) => (
@@ -512,13 +510,13 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-1.5">
                 Talla deseada
               </label>
               <select
                 value={summarySize}
                 onChange={(e) => setSummarySize(e.target.value)}
-                className="w-full bg-[#121722] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#E10600]"
+                className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-[#E10600]"
               >
                 <option value="Por confirmar con el vendedor">
                   Por confirmar con el vendedor
@@ -532,13 +530,13 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-1.5">
                 Uso
               </label>
               <select
                 value={summaryPurpose}
                 onChange={(e) => setSummaryPurpose(e.target.value)}
-                className="w-full bg-[#121722] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#E10600]"
+                className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-[#E10600]"
               >
                 <option value="Por definir">Por definir</option>
                 <option value="Uso personal">Uso personal</option>
@@ -547,7 +545,7 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-1.5">
                 Escudería / estilo preferido
               </label>
               <input
@@ -555,12 +553,12 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
                 value={summaryTeamStyle}
                 onChange={(e) => setSummaryTeamStyle(e.target.value)}
                 placeholder="Ej: Ferrari HP, Cadillac Gold..."
-                className="w-full bg-[#121722] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none focus:border-[#E10600]"
+                className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-[#E10600]"
               />
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-1.5">
                 Presupuesto aproximado
               </label>
               <input
@@ -568,12 +566,12 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
                 value={summaryBudget}
                 onChange={(e) => setSummaryBudget(e.target.value)}
                 placeholder="Ej: $70.000 COP"
-                className="w-full bg-[#121722] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none focus:border-[#E10600]"
+                className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-[#E10600]"
               />
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-1.5">
                 Personalización (nombre y número)
               </label>
               <input
@@ -581,12 +579,12 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
                 value={summaryCustomization}
                 onChange={(e) => setSummaryCustomization(e.target.value)}
                 placeholder="Ej: MIGUEL #11 (opcional)"
-                className="w-full bg-[#121722] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none focus:border-[#E10600]"
+                className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-[#E10600]"
               />
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-1.5">
                 Tu nombre (opcional)
               </label>
               <input
@@ -594,12 +592,12 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
                 placeholder="Si deseas compartirlo"
-                className="w-full bg-[#121722] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none focus:border-[#E10600]"
+                className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-[#E10600]"
               />
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-1.5">
                 Tu WhatsApp / teléfono (opcional)
               </label>
               <input
@@ -607,12 +605,12 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
                 value={customerPhone}
                 onChange={(e) => setCustomerPhone(e.target.value)}
                 placeholder="Ej: 3001234567"
-                className="w-full bg-[#121722] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none focus:border-[#E10600]"
+                className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-[#E10600]"
               />
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-1.5">
                 Ciudad / barrio (opcional, para envío)
               </label>
               <input
@@ -620,12 +618,12 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
                 value={customerCity}
                 onChange={(e) => setCustomerCity(e.target.value)}
                 placeholder="Ej: Barranquilla, Soledad, Bogotá..."
-                className="w-full bg-[#121722] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none focus:border-[#E10600]"
+                className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-[#E10600]"
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-1.5">
                 Notas adicionales (opcional)
               </label>
               <textarea
@@ -633,31 +631,29 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
                 onChange={(e) => setSummaryNotes(e.target.value)}
                 placeholder="Comentarios sobre fecha deseada, medidas o diseño..."
                 rows={2}
-                className="w-full bg-[#121722] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none focus:border-[#E10600] resize-none"
+                className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-[#E10600] resize-none"
               />
             </div>
           </div>
 
           {/* Registro voluntario de contacto comercial (Ley 1581 Colombia) */}
-          <div className="p-3.5 rounded-2xl bg-[#121722] border border-white/10 space-y-3">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <p className="text-xs font-bold text-white flex items-center gap-1.5">
-                  <UserPlus className="w-3.5 h-3.5 text-[#E10600]" />
-                  ¿Prefieres que un asesor te escriba? (Opcional)
-                </p>
-                <p className="text-[11px] text-slate-400 mt-0.5">
-                  Si dejas tu nombre y teléfono arriba y aceptas, guardamos tu solicitud para seguimiento comercial.
-                </p>
-              </div>
+          <div className="p-4 rounded-2xl bg-white border border-slate-200 space-y-3">
+            <div>
+              <p className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                <UserPlus className="w-3.5 h-3.5 text-[#E10600]" />
+                ¿Prefieres que un asesor te escriba? (Opcional)
+              </p>
+              <p className="text-[11px] text-slate-600 mt-0.5">
+                Si dejas tu nombre y teléfono arriba y aceptas, guardamos tu solicitud para seguimiento comercial.
+              </p>
             </div>
 
-            <label className="flex items-start gap-2.5 text-[11px] text-slate-300 cursor-pointer select-none">
+            <label className="flex items-start gap-2.5 text-[11px] text-slate-700 cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={leadConsentGiven}
                 onChange={(e) => setLeadConsentGiven(e.target.checked)}
-                className="mt-0.5 rounded border-white/20 bg-black text-[#E10600] focus:ring-[#E10600]"
+                className="mt-0.5 rounded border-slate-300 text-[#E10600] focus:ring-[#E10600]"
               />
               <span>
                 Autorizo a Q&apos;Parche el tratamiento de mis datos personales (nombre, teléfono y producto de interés) únicamente para contactarme sobre esta solicitud comercial (Ley 1581 de 2012, Colombia).
@@ -665,17 +661,17 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
             </label>
 
             {leadError && (
-              <p className="text-[11px] text-red-400 font-semibold">{leadError}</p>
+              <p className="text-[11px] text-red-700 font-semibold">{leadError}</p>
             )}
             {leadSavedMessage && (
-              <p className="text-[11px] text-emerald-400 font-semibold">{leadSavedMessage}</p>
+              <p className="text-[11px] text-emerald-700 font-semibold">{leadSavedMessage}</p>
             )}
 
             <button
               type="button"
               onClick={() => void handleSaveCommercialLead()}
               disabled={leadSaving}
-              className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 disabled:opacity-50 text-xs font-bold text-white border border-white/10 transition-colors inline-flex items-center gap-1.5"
+              className="min-h-[42px] px-4 py-2 rounded-xl bg-slate-900 hover:bg-[#E10600] disabled:opacity-50 text-xs font-bold text-white transition-colors inline-flex items-center gap-1.5 shadow-sm"
             >
               {leadSaving ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -687,9 +683,9 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
           </div>
 
           {/* Aviso de confirmación */}
-          <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-200/90 space-y-1">
+          <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-950 space-y-1">
             <p className="font-bold">Sujeto a confirmación del vendedor:</p>
-            <ul className="list-disc pl-4 space-y-0.5 text-[11px]">
+            <ul className="list-disc pl-4 space-y-0.5 text-[11px] text-amber-900">
               {sellerConfirmations.map((note, idx) => (
                 <li key={idx}>{note}</li>
               ))}
@@ -713,7 +709,7 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
                 metadata: { source: 'assistant_summary' },
               })
             }
-            className="w-full py-4 px-6 rounded-2xl bg-[#25D366] hover:bg-[#20ba59] text-slate-950 font-black uppercase italic tracking-wide text-sm sm:text-base flex items-center justify-center gap-2.5 shadow-[0_8px_25px_rgba(37,211,102,0.3)] transition-all hover:-translate-y-0.5"
+            className="w-full min-h-[54px] py-4 px-6 rounded-2xl bg-[#25D366] hover:bg-[#1ebe5d] text-slate-950 font-extrabold uppercase italic tracking-wide text-sm sm:text-base flex items-center justify-center gap-2.5 shadow-sm transition-all hover:-translate-y-0.5"
           >
             <MessageCircle className="w-5 h-5" />
             Enviar solicitud por WhatsApp
@@ -725,7 +721,7 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
           {/* Historial de mensajes */}
           <div
             ref={chatScrollRef}
-            className={`p-4 sm:p-6 space-y-4 overflow-y-auto bg-[#0c1017]/60 ${
+            className={`p-4 sm:p-6 space-y-4 overflow-y-auto bg-slate-50/70 ${
               compact ? 'h-[360px] sm:h-[420px]' : 'h-[380px] sm:h-[440px]'
             }`}
           >
@@ -739,8 +735,8 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
                 <div
                   className={`max-w-[90%] sm:max-w-[82%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
                     msg.role === 'user'
-                      ? 'bg-[#E10600] text-white font-semibold rounded-br-sm shadow-md'
-                      : 'bg-[#171d2b] text-slate-200 border border-white/[0.08] rounded-bl-sm'
+                      ? 'bg-[#E10600] text-white font-semibold rounded-br-sm shadow-sm'
+                      : 'bg-white text-slate-800 border border-slate-200 rounded-bl-sm shadow-sm'
                   }`}
                 >
                   <p className="whitespace-pre-line">{msg.content}</p>
@@ -755,25 +751,25 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
                         return (
                           <div
                             key={item.id}
-                            className={`rounded-xl p-2.5 border flex items-center gap-3 bg-[#0e121a] transition-all ${
+                            className={`rounded-xl p-2.5 border flex items-center gap-3 bg-slate-50 transition-all ${
                               isPicked
-                                ? 'border-[#E10600] ring-1 ring-[#E10600]/40'
-                                : 'border-white/10'
+                                ? 'border-[#E10600] ring-1 ring-[#E10600]/30'
+                                : 'border-slate-200'
                             }`}
                           >
                             <img
                               src={item.image}
                               alt={item.name}
-                              className="w-14 h-16 rounded-lg object-cover bg-black shrink-0"
+                              className="w-14 h-16 rounded-lg object-cover bg-white border border-slate-200 shrink-0"
                             />
                             <div className="min-w-0 flex-1">
-                              <p className="text-xs font-black text-white uppercase italic truncate">
+                              <p className="text-xs font-extrabold text-slate-900 uppercase italic truncate">
                                 {item.name}
                               </p>
-                              <p className="text-xs font-bold text-[#E10600]">
+                              <p className="text-xs font-bold text-[#E10600] tabular-nums">
                                 ${item.priceCop.toLocaleString('es-CO')} COP
                               </p>
-                              <p className="text-[10px] text-slate-400">
+                              <p className="text-[10px] text-slate-500">
                                 Bajo pedido · Tallas S–XXL
                               </p>
                             </div>
@@ -781,10 +777,10 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
                               <button
                                 type="button"
                                 onClick={() => handleSelectProduct(item.id)}
-                                className={`px-2.5 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wide transition-colors flex items-center gap-1 ${
+                                className={`px-3 py-1.5 rounded-lg text-[11px] font-extrabold uppercase tracking-wide transition-colors flex items-center justify-center gap-1 shadow-xs ${
                                   isPicked
                                     ? 'bg-[#E10600] text-white'
-                                    : 'bg-white/10 hover:bg-white/20 text-white'
+                                    : 'bg-slate-900 hover:bg-[#E10600] text-white'
                                 }`}
                               >
                                 <CheckCircle2 className="w-3 h-3" />
@@ -803,7 +799,7 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
                                   });
                                   onNavigateAway?.();
                                 }}
-                                className="px-2.5 py-1 rounded-lg text-[10px] font-bold text-slate-300 hover:text-white bg-white/5 text-center"
+                                className="px-3 py-1 rounded-lg text-[11px] font-bold text-slate-900 hover:bg-slate-200 bg-slate-200/80 border border-slate-300 text-center transition-colors"
                               >
                                 Ver
                               </Link>
@@ -815,7 +811,7 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
                   )}
 
                   {msg.needsSellerConfirmation && msg.needsSellerConfirmation.length > 0 && (
-                    <p className="mt-2.5 pt-2 border-t border-white/10 text-[11px] text-amber-300/90">
+                    <p className="mt-2.5 pt-2 border-t border-slate-200 text-[11px] text-amber-800 font-medium">
                       Confirmar con vendedor: {msg.needsSellerConfirmation.join(' · ')}
                     </p>
                   )}
@@ -825,7 +821,7 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
 
             {loading && (
               <div className="flex items-start">
-                <div className="rounded-2xl rounded-bl-sm px-4 py-3 bg-[#171d2b] border border-white/[0.08] text-slate-300 text-xs flex items-center gap-2">
+                <div className="rounded-2xl rounded-bl-sm px-4 py-3 bg-white border border-slate-200 text-slate-600 text-xs flex items-center gap-2 shadow-sm">
                   <Loader2 className="w-4 h-4 animate-spin text-[#E10600]" />
                   Buscando la mejor opción en el catálogo...
                 </div>
@@ -833,9 +829,9 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
             )}
 
             {error && (
-              <div className="rounded-2xl p-3.5 bg-red-950/50 border border-red-500/30 text-red-200 text-xs space-y-2">
+              <div className="rounded-2xl p-3.5 bg-red-50 border border-red-200 text-red-900 text-xs space-y-2">
                 <div className="flex items-start gap-2">
-                  <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+                  <AlertCircle className="w-4 h-4 text-[#E10600] shrink-0 mt-0.5" />
                   <p>{error}</p>
                 </div>
                 <a
@@ -853,7 +849,7 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
                       metadata: { source: 'error_fallback' },
                     })
                   }
-                  className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-400 hover:underline"
+                  className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 hover:underline"
                 >
                   <MessageCircle className="w-3.5 h-3.5" />
                   Hablar directo por WhatsApp con un vendedor
@@ -864,14 +860,14 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
 
           {/* Sugerencias rápidas */}
           {suggestedReplies.length > 0 && !loading && (
-            <div className="px-4 sm:px-6 pt-3 pb-1 border-t border-white/[0.06] bg-[#101520]">
+            <div className="px-4 sm:px-6 pt-3 pb-1 border-t border-slate-200 bg-slate-50">
               <div className="flex gap-2 overflow-x-auto scrollbar-none pb-2">
                 {suggestedReplies.map((suggestion, idx) => (
                   <button
                     key={`${suggestion}-${idx}`}
                     type="button"
                     onClick={() => void sendMessage(suggestion)}
-                    className="shrink-0 px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-[#E10600]/20 hover:border-[#E10600]/40 border border-white/10 text-xs font-semibold text-slate-200 transition-all active:scale-95"
+                    className="shrink-0 min-h-[38px] px-3.5 py-1.5 rounded-xl bg-white hover:bg-[#E10600] hover:text-white hover:border-[#E10600] border border-slate-300 shadow-xs text-xs font-bold text-slate-900 transition-all active:scale-95 whitespace-nowrap"
                   >
                     {suggestion}
                   </button>
@@ -883,9 +879,8 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
           {/* Barra de entrada + Finalizar */}
           <form
             onSubmit={handleSubmit}
-            className="p-3 sm:p-4 bg-[#101520] border-t border-white/[0.06] space-y-2.5"
+            className="p-3 sm:p-4 bg-white border-t border-slate-200 space-y-2.5"
           >
-            {/* Honeypot anti-bot invisible */}
             <input
               type="text"
               name="website"
@@ -905,12 +900,12 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
                 onChange={(e) => setInput(e.target.value.slice(0, MAX_INPUT_CHARS))}
                 placeholder="Ej: Para regalo, talla M, presupuesto $70.000..."
                 disabled={loading}
-                className="flex-1 bg-[#0b0f17] border border-white/15 focus:border-[#E10600] rounded-xl px-3.5 py-3 text-sm text-white placeholder:text-slate-500 outline-none transition-colors"
+                className="flex-1 bg-slate-50 border border-slate-300 focus:border-[#E10600] focus:bg-white rounded-xl px-3.5 py-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition-colors"
               />
               <button
                 type="submit"
                 disabled={loading || !input.trim()}
-                className="px-4 py-3 rounded-xl bg-[#E10600] hover:bg-red-600 disabled:bg-slate-800 disabled:text-slate-500 text-white font-black transition-all flex items-center justify-center shrink-0"
+                className="min-w-[50px] min-h-[46px] px-4 py-3 rounded-xl bg-[#E10600] hover:bg-red-700 disabled:bg-slate-300 disabled:text-slate-600 text-white font-extrabold transition-all flex items-center justify-center shrink-0 shadow-sm"
                 aria-label="Enviar mensaje"
               >
                 {loading ? (
@@ -921,15 +916,15 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
               </button>
             </div>
 
-            <div className="flex items-center justify-between gap-2 text-[11px] text-slate-400">
-              <span>
+            <div className="flex items-center justify-between gap-2 text-[11px] text-slate-600">
+              <span className="tabular-nums font-medium">
                 {input.length}/{MAX_INPUT_CHARS} · Sin compras automáticas
               </span>
               {hasUserMessages && (
                 <button
                   type="button"
                   onClick={() => setShowSummary(true)}
-                  className="inline-flex items-center gap-1.5 font-bold text-white hover:text-[#E10600] transition-colors"
+                  className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-[#E10600] text-white font-bold inline-flex items-center gap-1.5 transition-colors shadow-xs"
                 >
                   <ShoppingBag className="w-3.5 h-3.5 text-[#E10600]" />
                   Finalizar y preparar pedido
@@ -938,15 +933,15 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
             </div>
 
             {/* Transparencia IA y consentimiento opcional */}
-            <div className="pt-2 border-t border-white/[0.06] space-y-1.5 text-[11px] text-slate-400">
+            <div className="pt-2 border-t border-slate-200 space-y-1.5 text-[11px] text-slate-500">
               <div className="flex items-start gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+                <ShieldCheck className="w-3.5 h-3.5 text-slate-500 shrink-0 mt-0.5" />
                 <span>
                   Asistente con IA: por defecto no almacenamos el texto de tus mensajes; solo registramos métricas anónimas de uso y catálogo.
                 </span>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <label className="inline-flex items-center gap-2 text-slate-300 cursor-pointer select-none">
+                <label className="inline-flex items-center gap-2 text-slate-600 cursor-pointer select-none">
                   <input
                     type="checkbox"
                     checked={saveConversationConsent}
@@ -954,7 +949,7 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
                       setSaveConversationConsent(e.target.checked);
                       setConsentRevokeNotice(null);
                     }}
-                    className="rounded border-white/20 bg-black text-[#E10600] focus:ring-[#E10600]"
+                    className="rounded border-slate-300 text-[#E10600] focus:ring-[#E10600]"
                   />
                   <span>Autorizo guardar esta conversación (30 días) para mejorar la atención (opcional)</span>
                 </label>
@@ -963,7 +958,7 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
                     type="button"
                     onClick={() => void handleRevokeConsent()}
                     disabled={revokingConsent}
-                    className="inline-flex items-center gap-1 text-[11px] text-amber-300 hover:text-amber-200 underline"
+                    className="inline-flex items-center gap-1 text-[11px] text-amber-700 hover:text-amber-900 underline"
                   >
                     <Trash2 className="w-3 h-3" />
                     Retirar y borrar historial
@@ -971,7 +966,7 @@ const ShirtAssistant: React.FC<ShirtAssistantProps> = ({
                 )}
               </div>
               {consentRevokeNotice && (
-                <p className="text-[11px] text-emerald-400">{consentRevokeNotice}</p>
+                <p className="text-[11px] text-emerald-700 font-semibold">{consentRevokeNotice}</p>
               )}
             </div>
           </form>

@@ -9,19 +9,28 @@ interface ImageViewerProps {
   onClose: () => void;
   onPrev?: () => void;
   onNext?: () => void;
-  imageLabel?: string;   // e.g. "Vista frontal"
-  imageIndex?: number;   // e.g. 0
-  imageCount?: number;   // e.g. 3
+  imageLabel?: string;
+  imageIndex?: number;
+  imageCount?: number;
 }
 
-const ImageViewer: React.FC<ImageViewerProps> = ({ src, alt, isOpen, onClose, onPrev, onNext, imageLabel, imageIndex, imageCount }) => {
+const ImageViewer: React.FC<ImageViewerProps> = ({
+  src,
+  alt,
+  isOpen,
+  onClose,
+  onPrev,
+  onNext,
+  imageLabel,
+  imageIndex,
+  imageCount,
+}) => {
   const [scale, setScale] = useState(1);
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Reset zoom when opening or when navigating to a different image
   useEffect(() => {
     if (isOpen) {
       setScale(1);
@@ -29,12 +38,17 @@ const ImageViewer: React.FC<ImageViewerProps> = ({ src, alt, isOpen, onClose, on
     }
   }, [isOpen, src]);
 
-  // Keyboard: Escape, ArrowLeft, ArrowRight
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
-      if (e.key === 'ArrowLeft' && onPrev) { e.preventDefault(); onPrev(); }
-      if (e.key === 'ArrowRight' && onNext) { e.preventDefault(); onNext(); }
+      if (e.key === 'ArrowLeft' && onPrev) {
+        e.preventDefault();
+        onPrev();
+      }
+      if (e.key === 'ArrowRight' && onNext) {
+        e.preventDefault();
+        onNext();
+      }
     };
     if (isOpen) {
       document.addEventListener('keydown', handleKeyDown);
@@ -47,11 +61,11 @@ const ImageViewer: React.FC<ImageViewerProps> = ({ src, alt, isOpen, onClose, on
   }, [isOpen, onClose, onPrev, onNext]);
 
   const handleZoomIn = useCallback(() => {
-    setScale(prev => Math.min(prev + 0.5, 5));
+    setScale((prev) => Math.min(prev + 0.5, 5));
   }, []);
 
   const handleZoomOut = useCallback(() => {
-    setScale(prev => {
+    setScale((prev) => {
       const newScale = Math.max(prev - 0.5, 1);
       if (newScale === 1) setPosition({ x: 0, y: 0 });
       return newScale;
@@ -63,53 +77,61 @@ const ImageViewer: React.FC<ImageViewerProps> = ({ src, alt, isOpen, onClose, on
     setPosition({ x: 0, y: 0 });
   }, []);
 
-  // Mouse drag
-  const handleMouseDown = useCallback((e: React.MouseEvent) => {
-    if (scale <= 1) return;
-    e.preventDefault();
-    setIsDragging(true);
-    setDragStart({ x: e.clientX - position.x, y: e.clientY - position.y });
-  }, [scale, position]);
+  const handleMouseDown = useCallback(
+    (e: React.MouseEvent) => {
+      if (scale <= 1) return;
+      e.preventDefault();
+      setIsDragging(true);
+      setDragStart({ x: e.clientX - position.x, y: e.clientY - position.y });
+    },
+    [scale, position]
+  );
 
-  const handleMouseMove = useCallback((e: React.MouseEvent) => {
-    if (!isDragging) return;
-    setPosition({ x: e.clientX - dragStart.x, y: e.clientY - dragStart.y });
-  }, [isDragging, dragStart]);
+  const handleMouseMove = useCallback(
+    (e: React.MouseEvent) => {
+      if (!isDragging) return;
+      setPosition({ x: e.clientX - dragStart.x, y: e.clientY - dragStart.y });
+    },
+    [isDragging, dragStart]
+  );
 
   const handleMouseUp = useCallback(() => {
     setIsDragging(false);
   }, []);
 
-  // Touch drag
-  const handleTouchStart = useCallback((e: React.TouchEvent) => {
-    if (scale <= 1 || e.touches.length !== 1) return;
-    const touch = e.touches[0];
-    setIsDragging(true);
-    setDragStart({ x: touch.clientX - position.x, y: touch.clientY - position.y });
-  }, [scale, position]);
+  const handleTouchStart = useCallback(
+    (e: React.TouchEvent) => {
+      if (scale <= 1 || e.touches.length !== 1) return;
+      const touch = e.touches[0];
+      setIsDragging(true);
+      setDragStart({ x: touch.clientX - position.x, y: touch.clientY - position.y });
+    },
+    [scale, position]
+  );
 
-  const handleTouchMove = useCallback((e: React.TouchEvent) => {
-    if (!isDragging || e.touches.length !== 1) return;
-    // Prevent scroll on iOS Safari when dragging zoomed image
-    if (scale > 1) {
-      e.preventDefault();
-      e.stopPropagation();
-    }
-    const touch = e.touches[0];
-    setPosition({ x: touch.clientX - dragStart.x, y: touch.clientY - dragStart.y });
-  }, [isDragging, dragStart, scale]);
+  const handleTouchMove = useCallback(
+    (e: React.TouchEvent) => {
+      if (!isDragging || e.touches.length !== 1) return;
+      if (scale > 1) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      const touch = e.touches[0];
+      setPosition({ x: touch.clientX - dragStart.x, y: touch.clientY - dragStart.y });
+    },
+    [isDragging, dragStart, scale]
+  );
 
   const handleTouchEnd = useCallback(() => {
     setIsDragging(false);
   }, []);
 
-  // Wheel zoom
   const handleWheel = useCallback((e: React.WheelEvent) => {
     e.preventDefault();
     if (e.deltaY < 0) {
-      setScale(prev => Math.min(prev + 0.3, 5));
+      setScale((prev) => Math.min(prev + 0.3, 5));
     } else {
-      setScale(prev => {
+      setScale((prev) => {
         const newScale = Math.max(prev - 0.3, 1);
         if (newScale === 1) setPosition({ x: 0, y: 0 });
         return newScale;
@@ -117,7 +139,6 @@ const ImageViewer: React.FC<ImageViewerProps> = ({ src, alt, isOpen, onClose, on
     }
   }, []);
 
-  // Double tap/click to zoom
   const handleDoubleClick = useCallback(() => {
     if (scale > 1) {
       handleReset();
@@ -126,43 +147,56 @@ const ImageViewer: React.FC<ImageViewerProps> = ({ src, alt, isOpen, onClose, on
     }
   }, [scale, handleReset]);
 
-  // Click on backdrop to close (only if not zoomed)
-  const handleBackdropClick = useCallback((e: React.MouseEvent) => {
-    if (e.target === containerRef.current && scale <= 1) {
-      onClose();
-    }
-  }, [scale, onClose]);
+  const handleBackdropClick = useCallback(
+    (e: React.MouseEvent) => {
+      if (e.target === containerRef.current && scale <= 1) {
+        onClose();
+      }
+    },
+    [scale, onClose]
+  );
 
   if (!isOpen) return null;
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100] bg-black/90 backdrop-blur-sm flex items-center justify-center"
-      style={{ touchAction: 'none' }} // Prevent iOS Safari gestures
+      className="fixed inset-0 z-[100] bg-slate-950/92 backdrop-blur-md flex items-center justify-center"
+      style={{ touchAction: 'none' }}
+      role="dialog"
+      aria-modal="true"
+      aria-label={alt}
     >
       {/* Controls */}
       <div className="absolute top-4 right-4 z-[110] flex gap-2">
         <button
+          type="button"
           onClick={handleZoomIn}
-          className="w-10 h-10 bg-white/15 hover:bg-white/25 backdrop-blur-sm rounded-full flex items-center justify-center text-white transition-colors"
+          aria-label="Acercar imagen"
+          className="w-11 h-11 bg-white/90 hover:bg-white rounded-full flex items-center justify-center text-slate-900 shadow-md transition-colors"
         >
           <ZoomIn className="w-5 h-5" />
         </button>
         <button
+          type="button"
           onClick={handleZoomOut}
-          className="w-10 h-10 bg-white/15 hover:bg-white/25 backdrop-blur-sm rounded-full flex items-center justify-center text-white transition-colors"
+          aria-label="Alejar imagen"
+          className="w-11 h-11 bg-white/90 hover:bg-white rounded-full flex items-center justify-center text-slate-900 shadow-md transition-colors"
         >
           <ZoomOut className="w-5 h-5" />
         </button>
         <button
+          type="button"
           onClick={handleReset}
-          className="w-10 h-10 bg-white/15 hover:bg-white/25 backdrop-blur-sm rounded-full flex items-center justify-center text-white transition-colors"
+          aria-label="Restablecer zoom"
+          className="w-11 h-11 bg-white/90 hover:bg-white rounded-full flex items-center justify-center text-slate-900 shadow-md transition-colors"
         >
           <RotateCcw className="w-5 h-5" />
         </button>
         <button
+          type="button"
           onClick={onClose}
-          className="w-10 h-10 bg-white/20 hover:bg-white/30 backdrop-blur-sm rounded-full flex items-center justify-center text-white transition-colors"
+          aria-label="Cerrar visor"
+          className="w-11 h-11 bg-[#E10600] hover:bg-red-700 rounded-full flex items-center justify-center text-white shadow-md transition-colors"
         >
           <X className="w-5 h-5" />
         </button>
@@ -170,7 +204,7 @@ const ImageViewer: React.FC<ImageViewerProps> = ({ src, alt, isOpen, onClose, on
 
       {/* Zoom indicator */}
       {scale > 1 && (
-        <div className="absolute top-4 left-4 z-[110] bg-white/15 backdrop-blur-sm rounded-full px-3 py-1.5 text-white text-xs font-bold">
+        <div className="absolute top-4 left-4 z-[110] bg-white/95 rounded-full px-3.5 py-1.5 text-slate-900 text-xs font-extrabold tabular-nums shadow">
           {Math.round(scale * 100)}%
         </div>
       )}
@@ -178,34 +212,40 @@ const ImageViewer: React.FC<ImageViewerProps> = ({ src, alt, isOpen, onClose, on
       {/* Navigation arrows */}
       {onPrev && scale <= 1 && (
         <button
+          type="button"
           onClick={onPrev}
-          className="absolute left-3 top-1/2 -translate-y-1/2 z-[110] w-11 h-11 bg-white/15 hover:bg-white/30 active:bg-white/40 backdrop-blur-sm rounded-full flex items-center justify-center text-white transition-colors"
+          aria-label="Imagen anterior"
+          className="absolute left-3 top-1/2 -translate-y-1/2 z-[110] w-11 h-11 bg-white/90 hover:bg-white rounded-full flex items-center justify-center text-slate-900 shadow-md transition-colors"
         >
           <ChevronLeft className="w-6 h-6" />
         </button>
       )}
       {onNext && scale <= 1 && (
         <button
+          type="button"
           onClick={onNext}
-          className="absolute right-3 top-1/2 -translate-y-1/2 z-[110] w-11 h-11 bg-white/15 hover:bg-white/30 active:bg-white/40 backdrop-blur-sm rounded-full flex items-center justify-center text-white transition-colors"
+          aria-label="Imagen siguiente"
+          className="absolute right-3 top-1/2 -translate-y-1/2 z-[110] w-11 h-11 bg-white/90 hover:bg-white rounded-full flex items-center justify-center text-slate-900 shadow-md transition-colors"
         >
           <ChevronRight className="w-6 h-6" />
         </button>
       )}
 
-      {/* Bottom info: label + counter + hint */}
+      {/* Bottom info */}
       <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-[110] flex flex-col items-center gap-1.5">
         {imageLabel && scale <= 1 && (
-          <div className="bg-white/15 backdrop-blur-sm rounded-full px-4 py-1.5 text-white text-xs font-bold">
+          <div className="bg-white/95 rounded-full px-4 py-1.5 text-slate-900 text-xs font-bold shadow">
             {imageLabel}
             {imageIndex != null && imageCount != null && (
-              <span className="text-white/50 ml-2">{imageIndex + 1} / {imageCount}</span>
+              <span className="text-slate-500 ml-2 tabular-nums">
+                {imageIndex + 1} / {imageCount}
+              </span>
             )}
           </div>
         )}
         {scale <= 1 && (
-          <div className="bg-white/10 backdrop-blur-sm rounded-full px-4 py-1.5 text-white/50 text-[10px] font-medium">
-            {(onPrev || onNext) ? 'Flechas para navegar · ' : ''}Doble clic para zoom
+          <div className="bg-slate-900/80 backdrop-blur-sm rounded-full px-4 py-1 text-white/80 text-[11px] font-medium">
+            {onPrev || onNext ? 'Flechas para navegar · ' : ''}Doble clic para zoom
           </div>
         )}
       </div>

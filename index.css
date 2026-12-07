@@ -1,10 +1,10 @@
-@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@300;400;600;700&family=Nunito:wght@400;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 @import "tailwindcss";
 
 @theme {
   --color-q-carnaval: #f97316;
-  --color-q-sport: #ea580c;
-  --color-q-f1: #dc2626;
+  --color-q-sport: #e10600;
+  --color-q-f1: #e10600;
   --color-q-f1-dark: #991b1b;
   --color-q-amor: #e11d48;
   --color-q-amor-soft: #fda4af;
@@ -13,19 +13,19 @@
   --color-q-dark: #0f172a;
   --color-q-gray: #f8fafc;
 
-  --font-display: Fredoka, sans-serif;
-  --font-body: Nunito, sans-serif;
+  --font-display: 'Barlow Condensed', sans-serif;
+  --font-body: 'Plus Jakarta Sans', sans-serif;
 
   --animate-float: float 6s ease-in-out infinite;
   --animate-pulse-soft: pulse-soft 3s ease-in-out infinite;
-  --animate-marquee: marquee 28s linear infinite;
+  --animate-marquee: marquee 32s linear infinite;
 
   @keyframes float {
     0%, 100% { transform: translateY(0px); }
-    50% { transform: translateY(-10px); }
+    50% { transform: translateY(-8px); }
   }
   @keyframes pulse-soft {
-    0%, 100% { opacity: 0.6; }
+    0%, 100% { opacity: 0.7; }
     50% { opacity: 1; }
   }
   @keyframes marquee {
@@ -35,56 +35,73 @@
 }
 
 body {
-  font-family: 'Nunito', sans-serif;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  background-color: #ffffff;
+  color: #0f172a;
 }
 
 h1,
 h2,
 h3,
-h4,
-h5,
-h6,
 .font-display {
-  font-family: 'Fredoka', sans-serif;
+  font-family: 'Barlow Condensed', sans-serif;
 }
 
-/* Texture: Very subtle noise for organic feel */
-.bg-texture {
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.03'/%3E%3C/svg%3E");
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle light motorsport telemetry & circuit grid */
+.bg-circuit-grid {
+  background-image:
+    linear-gradient(to right, rgba(15, 23, 42, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.055) 1px, transparent 1px);
+  background-size: 38px 38px;
+}
+
+.bg-speed-lines {
+  background-image: repeating-linear-gradient(
+    -24deg,
+    rgba(225, 6, 0, 0.03) 0px,
+    rgba(225, 6, 0, 0.03) 1px,
+    transparent 1px,
+    transparent 26px
+  );
+}
+
+.bg-metallic-sheen {
+  background: linear-gradient(135deg, #ffffff 0%, #f8fafc 48%, #f1f5f9 100%);
 }
 
 /* iOS Safari fixes */
 * {
   -webkit-tap-highlight-color: transparent;
-  -webkit-touch-callout: none;
 }
 
-/* Fix 100vh on iOS Safari */
 .min-h-screen {
   min-height: 100vh;
   min-height: -webkit-fill-available;
 }
 
-/* Prevent iOS zoom on input focus */
-input,
-select,
-textarea {
-  font-size: 16px !important;
+/* Prevent iOS zoom on input focus while preserving clean desktop proportions */
+@media (max-width: 767px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
 }
 
-/* Fix backdrop-filter on Safari */
 .backdrop-blur-sm {
   -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
 }
 
-/* Gallery image transition */
 @keyframes galleryFadeIn {
   from {
     opacity: 0;
     transform: scale(1.015);
   }
-
   to {
     opacity: 1;
     transform: scale(1);
@@ -95,7 +112,6 @@ textarea {
   animation: galleryFadeIn 0.25s ease-out;
 }
 
-/* Hide scrollbar (carousel) */
 .scrollbar-none::-webkit-scrollbar {
   display: none;
 }
@@ -105,35 +121,36 @@ textarea {
   -ms-overflow-style: none;
 }
 
-/* Maizena / Paint Dust Effects */
-.paint-splash {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(90px);
-  opacity: 0.06;
-  z-index: -1;
-}
-
-/* Custom Scrollbar */
+/* Clean light scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #0e1117;
+  background: #f8fafc;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #1f2937;
+  background: #cbd5e1;
   border-radius: 10px;
-  border: 2px solid #0e1117;
+  border: 2px solid #f8fafc;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #E10600;
+  background: #e10600;
 }
 
-/* Smooth Scroll */
 html {
   scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -41,32 +41,32 @@ const AssistantDrawer: React.FC<AssistantDrawerProps> = ({ isOpen, onClose }) =>
 
   return (
     <div
-      className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4"
+      className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-sm p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Encuentra tu camiseta con IA"
     >
       <div className="absolute inset-0" onClick={onClose} />
 
-      <div className="relative z-10 w-full sm:max-w-2xl max-h-[94vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-[#0c1017] border border-white/10 shadow-2xl">
-        <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-white/[0.08] bg-[#0e121a] sticky top-0 z-20">
+      <div className="relative z-10 w-full sm:max-w-2xl max-h-[94vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-white border border-slate-200 shadow-2xl">
+        <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-slate-200 bg-slate-50 sticky top-0 z-20">
           <div className="flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-[#E10600]" />
-            <span className="font-display font-black text-sm sm:text-base text-white uppercase italic">
+            <span className="font-display font-extrabold text-base sm:text-lg text-slate-900 uppercase italic">
               Encuentra tu camiseta con IA
             </span>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border border-white/10 transition-colors"
+            className="min-w-[40px] min-h-[40px] p-2 rounded-xl bg-slate-900 hover:bg-[#E10600] text-white transition-colors flex items-center justify-center shadow-xs"
             aria-label="Cerrar asistente"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="p-3 sm:p-4">
+        <div className="p-3 sm:p-4 bg-white">
           <ShirtAssistant compact onNavigateAway={onClose} />
         </div>
       </div>

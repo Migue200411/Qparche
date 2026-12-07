@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { MessageCircle, Filter, Expand, Sparkles } from 'lucide-react';
-import { Product, GalleryImage, ShirtSize, Category } from '../types';
-import SizeSelector from '../components/SizeSelector';
-import ImageViewer from '../components/ImageViewer';
-import ProductGallery from '../components/ProductGallery';
+import { Filter, Sparkles } from 'lucide-react';
+import { Product, Category } from '../types';
+import { teamColors, f1Products } from '../f1Data';
+import ProductCard from '../components/ProductCard';
 
 interface CatalogProps {
   category: Category;
@@ -12,237 +11,216 @@ interface CatalogProps {
   onOpenAssistant?: () => void;
 }
 
-import { teamColors, f1Products } from '../f1Data';
-import ProductCard from '../components/ProductCard';
-
-const mockProducts: Product[] = [
-  ...f1Products,
-];
+const mockProducts: Product[] = [...f1Products];
 
 const Catalog: React.FC<CatalogProps> = ({ category, subset, onOpenAssistant }) => {
   const isF1 = subset === 'f1';
   const [selectedTeam, setSelectedTeam] = useState<string | null>(null);
 
-  // Strict Filtering: F1 only shows F1, Deportiva never shows F1
-  const displayProducts = mockProducts.filter(p => {
+  const displayProducts = mockProducts.filter((p) => {
     if (p.category !== category) return false;
     if (isF1) {
       if (!p.id.startsWith('f')) return false;
       if (selectedTeam) {
-        if (selectedTeam === 'f6') {
-          return p.id === 'f6' || p.id === 'f13';
-        }
-        if (selectedTeam === 'f4') {
-          return p.id === 'f4' || p.id === 'f14';
-        }
-        if (selectedTeam === 'f11') {
-          return p.id === 'f11' || p.id === 'f15';
-        }
+        if (selectedTeam === 'f6') return p.id === 'f6' || p.id === 'f13';
+        if (selectedTeam === 'f4') return p.id === 'f4' || p.id === 'f14';
+        if (selectedTeam === 'f11') return p.id === 'f11' || p.id === 'f15';
         return p.id === selectedTeam;
       }
       return true;
-    } else {
-      return !p.id.startsWith('f');
     }
+    return !p.id.startsWith('f');
   });
 
-  // Dynamic colors based on selected team
   const activeTeam = selectedTeam ? teamColors[selectedTeam] : null;
-  const accentColor = activeTeam?.primary || '#dc2626';
+  const accentColor = activeTeam?.primary || '#E10600';
 
   return (
-    <div className="min-h-screen text-slate-100 relative overflow-hidden" style={{ backgroundColor: '#0e1117' }}>
-      {/* Background Splashes - dynamic for F1 */}
-      {isF1 ? (
-        <>
-          <div
-            className="absolute top-0 right-0 w-[600px] h-[600px] rounded-full blur-[100px] -translate-y-1/2 translate-x-1/2 pointer-events-none transition-all duration-700"
-            style={{ backgroundColor: activeTeam?.glowColor || 'rgba(220,38,38,0.12)' }}
-          ></div>
-          <div
-            className="absolute top-20 left-0 w-[400px] h-[400px] rounded-full blur-[80px] -translate-x-1/2 pointer-events-none transition-all duration-700"
-            style={{ backgroundColor: activeTeam?.glowColor || 'rgba(220,38,38,0.08)' }}
-          ></div>
-        </>
-      ) : (
-        <>
-          <div className="absolute top-0 right-0 w-[600px] h-[600px] rounded-full blur-[100px] -translate-y-1/2 translate-x-1/2 pointer-events-none bg-orange-200/50"></div>
-          <div className="absolute top-20 left-0 w-[400px] h-[400px] rounded-full blur-[80px] -translate-x-1/2 pointer-events-none bg-amber-200/40"></div>
-          <div className="absolute bottom-0 right-[20%] w-[300px] h-[300px] rounded-full blur-[80px] pointer-events-none bg-yellow-100/30"></div>
-        </>
-      )}
-
+    <div className="min-h-screen bg-white text-slate-900 relative overflow-hidden">
       {/* Header Banner */}
       {isF1 ? (
-        <div
-          className="py-14 sm:py-24 px-6 sm:px-4 relative z-10 transition-all duration-700 overflow-hidden"
-          style={{ background: activeTeam ? `linear-gradient(135deg, ${activeTeam.bgFrom} 0%, ${activeTeam.bgTo} 100%)` : 'linear-gradient(135deg, #12090e 0%, #2a0d14 50%, #4a0f1a 100%)' }}
+        <section
+          className="relative z-10 bg-circuit-grid border-b border-slate-200 py-10 sm:py-16 px-4 transition-all duration-500 overflow-hidden"
+          style={{
+            background: `linear-gradient(135deg, ${accentColor}16 0%, #ffffff 48%, ${accentColor}12 100%)`,
+          }}
         >
-          {/* Decorative glow behind header */}
+          {/* Dynamic team color wash */}
           <div
-            className="absolute top-1/2 left-1/2 w-[600px] h-[600px] rounded-full blur-[150px] -translate-x-1/2 -translate-y-1/2 pointer-events-none transition-all duration-700 opacity-30"
+            className="absolute inset-x-0 top-0 h-1.5 transition-colors duration-500"
             style={{ backgroundColor: accentColor }}
-          ></div>
+          />
+          <div
+            className="absolute -top-12 left-1/2 -translate-x-1/2 w-[680px] h-[320px] rounded-full blur-[120px] pointer-events-none opacity-25 transition-colors duration-500"
+            style={{ backgroundColor: accentColor }}
+          />
+          <svg
+            className="pointer-events-none absolute right-0 top-0 h-full w-[420px] opacity-25 hidden md:block"
+            viewBox="0 0 420 400"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path d="M400 -10 C280 90, 320 220, 140 360" stroke={accentColor} strokeWidth="2" strokeDasharray="8 8" />
+            <path d="M440 40 C320 140, 360 270, 180 410" stroke={accentColor} strokeWidth="3" strokeOpacity="0.45" />
+          </svg>
+
           <div className="max-w-7xl mx-auto text-center relative z-10">
-            <span className="inline-flex items-center gap-1.5 bg-white/10 backdrop-blur-sm text-white/80 font-bold tracking-widest uppercase text-[9px] sm:text-[10px] px-4 py-1.5 rounded-full mb-4 sm:mb-5 border border-white/15">
-              Colección F1 2026
-            </span>
-            <h1 className="text-[2.5rem] md:text-7xl font-display font-black mb-4 text-white leading-tight italic uppercase">
-              Fórmula <span className="transition-colors duration-500" style={{ color: accentColor }}>1</span>
-            </h1>
-            <p className="text-slate-300 text-xs sm:text-lg font-medium max-w-2xl mx-auto leading-relaxed mb-4 sm:mb-2 opacity-80">
-              {selectedTeam
-                ? `Sublimación full color estilo ${activeTeam?.name}. Incluye personalización de nombre y número. Precio final: $70.000.`
-                : 'Diseñada para fans que saben lo que quieren. Full color, personalizable, hecha a pedido en Barranquilla.'
-              }
+            <p className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-[#E10600] mb-2">
+              Colección Automovilismo 2026
             </p>
+            <h1 className="text-5xl sm:text-7xl font-display font-extrabold mb-3 text-slate-900 leading-none italic uppercase tracking-tight">
+              Fórmula{' '}
+              <span className="transition-colors duration-300" style={{ color: accentColor }}>
+                1
+              </span>
+            </h1>
+            <p className="text-slate-600 text-sm sm:text-lg font-medium max-w-2xl mx-auto leading-relaxed mb-4">
+              {selectedTeam
+                ? `Sublimación full color estilo ${activeTeam?.name}. Personalización de nombre y número incluida por $70.000 COP.`
+                : 'Diseñadas para fanáticos del automovilismo. Sublimación full color, personalizables y confeccionadas bajo pedido en Barranquilla.'}
+            </p>
+
             {!selectedTeam && (
-              <div className="mt-4 flex justify-center gap-2 sm:gap-3 flex-wrap px-4">
-                <span className="inline-block px-3 py-1 bg-white/5 border border-white/10 rounded-full text-slate-400 text-[10px] sm:text-sm font-bold uppercase tracking-tight">{Object.keys(teamColors).length} Modelos F1</span>
-                <span className="inline-block px-3 py-1 bg-white/5 border border-white/10 rounded-full text-slate-400 text-[10px] sm:text-sm font-bold uppercase tracking-tight">$70.000 · Precio final</span>
-                <span className="inline-block px-3 py-1 bg-[#E10600]/10 border border-[#E10600]/20 rounded-full text-[#E10600] text-[10px] sm:text-sm font-bold uppercase tracking-tight italic">Personalización Incluida</span>
-              </div>
+              <p className="text-xs sm:text-sm font-bold text-slate-500 uppercase tracking-wider tabular-nums">
+                {Object.keys(teamColors).length} modelos disponibles · $70.000 COP precio final · Personalización incluida
+              </p>
             )}
 
-            {/* Team Selector */}
-            <div className="mt-8 sm:mt-10 max-w-5xl mx-auto px-4">
-              <p className="text-slate-500 text-[9px] font-bold uppercase tracking-[0.2em] mb-4">Selecciona tu escudería</p>
-              <div className="flex flex-wrap justify-center gap-2 sm:gap-2.5">
+            {/* Team Selector Filter Bar */}
+            <div className="mt-8 max-w-6xl mx-auto">
+              <p className="text-slate-500 text-[10px] font-bold uppercase tracking-[0.2em] mb-3">
+                Filtrar por escudería
+              </p>
+              <div className="flex md:flex-wrap md:justify-center gap-2 overflow-x-auto scrollbar-none pb-2 -mx-4 px-4 md:mx-0 md:px-0">
                 <button
+                  type="button"
                   onClick={() => setSelectedTeam(null)}
-                  className={`px-4 sm:px-5 py-2 sm:py-2.5 rounded-full text-[11px] sm:text-sm font-bold transition-all duration-300 border ${!selectedTeam
-                    ? 'bg-white text-slate-900 border-white shadow-lg shadow-white/20'
-                    : 'bg-white/5 text-white/50 border-white/10 hover:bg-white/12 hover:text-white'
-                    }`}
+                  className={`shrink-0 min-h-[40px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all border ${
+                    !selectedTeam
+                      ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
+                      : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400 hover:text-slate-900'
+                  }`}
                 >
-                  Todas
+                  Todas ({mockProducts.length})
                 </button>
-                {Object.entries(teamColors).map(([id, team]) => (
-                  <button
-                    key={id}
-                    onClick={() => setSelectedTeam(id)}
-                    className={`px-4 sm:px-5 py-2 sm:py-2.5 rounded-full text-[11px] sm:text-sm font-bold transition-all duration-300 border flex items-center gap-2 ${selectedTeam === id
-                      ? 'text-white shadow-lg scale-105'
-                      : 'bg-white/5 text-white/50 border-white/10 hover:bg-white/12 hover:text-white hover:scale-105'
+                {Object.entries(teamColors).map(([id, team]) => {
+                  const isSelected = selectedTeam === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setSelectedTeam(id)}
+                      className={`shrink-0 min-h-[40px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all border inline-flex items-center gap-2 ${
+                        isSelected
+                          ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
+                          : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400 hover:text-slate-900'
                       }`}
-                    style={selectedTeam === id ? {
-                      backgroundColor: team.primary,
-                      borderColor: team.primary,
-                      boxShadow: `0 4px 24px ${team.primary}50`,
-                    } : undefined}
-                  >
-                    <span
-                      className="w-2 h-2 rounded-full shrink-0 ring-1 ring-white/20"
-                      style={{ backgroundColor: team.primary }}
-                    ></span>
-                    {team.name}
-                  </button>
-                ))}
+                    >
+                      <span
+                        className="w-2.5 h-2.5 rounded-full shrink-0 ring-1 ring-slate-200"
+                        style={{ backgroundColor: team.primary }}
+                      />
+                      {team.name}
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
-        </div>
+        </section>
       ) : (
-        <div className="bg-gradient-to-br from-orange-600 via-amber-500 to-orange-500 py-16 sm:py-24 px-4 relative z-10 overflow-hidden">
-          {/* Decorative blobs */}
-          <div className="absolute top-0 right-0 w-[400px] h-[400px] bg-yellow-300/20 rounded-full blur-[80px] -translate-y-1/2 translate-x-1/4 pointer-events-none"></div>
-          <div className="absolute bottom-0 left-0 w-[300px] h-[300px] bg-orange-800/20 rounded-full blur-[60px] translate-y-1/3 -translate-x-1/4 pointer-events-none"></div>
-          <div className="max-w-7xl mx-auto text-center relative z-10">
-            <h1 className="text-4xl md:text-6xl font-display font-black mb-3 uppercase tracking-wider text-white drop-shadow-md italic">
-              Zona <span className="text-yellow-200">Deportiva</span>
+        <section className="bg-gradient-to-br from-slate-50 to-white border-b border-slate-200 py-14 sm:py-20 px-4">
+          <div className="max-w-7xl mx-auto text-center">
+            <h1 className="text-4xl md:text-6xl font-display font-extrabold mb-3 uppercase tracking-tight text-slate-900 italic">
+              Zona <span className="text-[#E10600]">Deportiva</span>
             </h1>
-            <p className="text-orange-100 text-sm sm:text-lg font-medium max-w-2xl mx-auto leading-relaxed">
-              Uniformes pa' tu equipo, pa' jugar el domingo o pa' alentar al Tiburón.
+            <p className="text-slate-600 text-sm sm:text-lg font-medium max-w-2xl mx-auto">
+              Camisetas deportivas y diseños a pedido en Barranquilla.
             </p>
-            <div className="mt-6 flex justify-center gap-3 flex-wrap">
-              <span className="inline-block px-4 py-1.5 bg-white/20 border border-white/30 rounded-full text-white text-xs sm:text-sm font-bold backdrop-blur-sm">Anime & Fútbol</span>
-              <span className="inline-block px-4 py-1.5 bg-white/20 border border-white/30 rounded-full text-white text-xs sm:text-sm font-bold backdrop-blur-sm">Desde $40.000</span>
-            </div>
           </div>
-        </div>
+        </section>
       )}
 
+      <div className="bg-gradient-to-b from-slate-50/70 via-white to-rose-50/30 bg-speed-lines">
       <div className="max-w-7xl mx-auto py-8 sm:py-12 px-4 sm:px-6 lg:px-8 relative z-10">
-
-        {/* Quick AI Assistant CTA inside Catalog */}
+        {/* Quick non-intrusive AI Assistant Banner */}
         {isF1 && onOpenAssistant && (
-          <div className="mb-8 p-4 sm:p-5 rounded-2xl bg-[#111722] border border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div className="flex items-start sm:items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#E10600]/15 border border-[#E10600]/30 flex items-center justify-center shrink-0">
+          <div className="mb-8 p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="flex items-start sm:items-center gap-3.5">
+              <div className="w-10 h-10 rounded-xl bg-red-50 border border-red-200 flex items-center justify-center shrink-0">
                 <Sparkles className="w-5 h-5 text-[#E10600]" />
               </div>
               <div>
-                <p className="font-display font-black text-sm sm:text-base text-white uppercase italic">
-                  Encuentra tu camiseta con IA
+                <p className="font-display font-extrabold text-base sm:text-lg text-slate-900 uppercase italic leading-tight">
+                  ¿Indeciso o buscas un regalo?
                 </p>
-                <p className="text-xs text-slate-400">
-                  ¿No sabes cuál elegir o es para un regalo? Te ayudamos a comparar escuderías y preparar tu pedido.
+                <p className="text-xs sm:text-sm text-slate-600">
+                  Nuestro asesor con IA compara modelos del catálogo según tu talla y estilo.
                 </p>
               </div>
             </div>
             <button
               type="button"
               onClick={onOpenAssistant}
-              className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#E10600] hover:bg-red-600 text-white text-xs font-black uppercase italic tracking-wider transition-colors shrink-0"
+              className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-[#E10600] hover:bg-red-700 text-white text-xs font-extrabold uppercase italic tracking-wider transition-colors shrink-0 whitespace-nowrap shadow-sm"
             >
-              Abrir Asesor IA
+              Encuentra tu camiseta con IA
             </button>
           </div>
         )}
 
-        {/* FILTERS & CONTROLS (Only for General Sports) */}
-        {!isF1 && (
-          <div className="flex flex-col md:flex-row justify-between items-center mb-10 bg-[#111722] backdrop-blur-sm p-5 rounded-2xl border border-white/5 shadow-xl">
-            <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight uppercase italic">Diseños Disponibles</h2>
-            <div className="flex gap-2 mt-4 md:mt-0 overflow-x-auto pb-2 w-full md:w-auto scrollbar-none">
-              {['Todas', 'S', 'M', 'L', 'XL'].map(f => (
-                <button key={f} className="px-5 py-2 bg-white/5 border border-white/10 rounded-full text-[11px] font-bold text-white/50 hover:border-[#E10600] hover:text-white transition-all uppercase tracking-widest active:scale-95">
-                  {f}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* PRODUCT GRID */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-
-          {/* "Create Design" Card - Only on General Sports Page */}
+        {/* Product Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-7">
           {!isF1 && (
-            <Link to="/crear" className="group bg-gradient-to-br from-slate-900 to-slate-800 rounded-3xl p-6 flex flex-col justify-between shadow-xl shadow-slate-200 hover:-translate-y-1 hover:shadow-2xl transition-all border border-slate-700 min-h-[420px]">
+            <Link
+              to="/crear"
+              className="group bg-slate-50 rounded-2xl p-6 flex flex-col justify-between border border-slate-200 hover:border-slate-300 hover:-translate-y-1 hover:shadow-lg transition-all min-h-[420px]"
+            >
               <div>
-                <div className="w-12 h-12 bg-white/10 rounded-xl flex items-center justify-center mb-4 text-white">
+                <div className="w-12 h-12 bg-red-50 border border-red-200 rounded-xl flex items-center justify-center mb-4 text-[#E10600]">
                   <Filter className="w-6 h-6" />
                 </div>
-                <h3 className="text-2xl font-black text-white leading-tight mb-2">Tu Diseño <br />Aquí</h3>
-                <p className="text-slate-400 font-medium text-sm">Sube tu imagen o idea personalizada.</p>
+                <h3 className="text-2xl font-display font-extrabold text-slate-900 uppercase italic leading-tight mb-2">
+                  Tu Diseño Aquí
+                </h3>
+                <p className="text-slate-600 font-medium text-sm">
+                  Sube tu imagen o idea personalizada.
+                </p>
               </div>
               <div>
-                <div className="text-white font-black text-2xl mb-4">$75.000</div>
-                <div className="w-full py-3 bg-white text-slate-900 rounded-xl font-bold text-center group-hover:bg-gradient-to-r group-hover:from-orange-500 group-hover:to-amber-500 group-hover:text-white transition-all shadow-sm">
+                <div className="text-slate-900 font-extrabold text-2xl mb-4 tabular-nums">
+                  $75.000 COP
+                </div>
+                <div className="w-full py-3 bg-[#E10600] text-white rounded-xl font-bold text-center group-hover:bg-red-700 transition-colors">
                   Crear Ahora
                 </div>
               </div>
             </Link>
           )}
 
-          {/* Mapped Products */}
           {displayProducts.map((product) => (
             <ProductCard
               key={product.id}
               product={product}
               category={category}
               isF1={isF1}
-              teamColor={isF1 ? (selectedTeam ? teamColors[selectedTeam]?.primary : teamColors[product.id]?.primary) : undefined}
+              teamColor={
+                isF1
+                  ? selectedTeam
+                    ? teamColors[selectedTeam]?.primary
+                    : teamColors[product.id]?.primary
+                  : undefined
+              }
             />
           ))}
 
           {displayProducts.length === 0 && (
-            <div className="col-span-full text-center py-20 text-slate-400">
-              <p className="text-xl">No se encontraron productos en esta categoría.</p>
+            <div className="col-span-full text-center py-20 text-slate-500">
+              <p className="text-lg font-medium">No se encontraron productos en esta categoría.</p>
             </div>
           )}
         </div>
+      </div>
       </div>
     </div>
   );

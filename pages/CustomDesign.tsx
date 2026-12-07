@@ -1,14 +1,14 @@
 import React, { useState, useRef } from 'react';
 import { ShirtSize, ShirtColor } from '../types';
-import { Send, AlertTriangle, Camera, RefreshCcw } from 'lucide-react';
+import { Send, AlertTriangle, Camera, RefreshCcw, AlertCircle } from 'lucide-react';
 import SizeSelector from '../components/SizeSelector';
 import ColorSelector from '../components/ColorSelector';
-// import IdeaGenerator from '../components/IdeaGenerator';
 
 const CustomDesign: React.FC = () => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const [size, setSize] = useState<ShirtSize>(ShirtSize.M);
   const [color, setColor] = useState<ShirtColor>(ShirtColor.BLANCO);
@@ -16,9 +16,8 @@ const CustomDesign: React.FC = () => {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
-  const waNumber = "573004945790";
+  const waNumber = '573004945790';
 
-  // Upload image to Cloudinary and return the URL
   const uploadToCloudinary = async (file: File): Promise<string | null> => {
     const formData = new FormData();
     formData.append('file', file);
@@ -43,6 +42,7 @@ const CustomDesign: React.FC = () => {
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setFormError(null);
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
       setSelectedFile(file);
@@ -56,71 +56,79 @@ const CustomDesign: React.FC = () => {
   };
 
   const handleOrder = async () => {
-    if (!selectedFile && !description) {
-      alert("Por favor sube una imagen o describe tu idea.");
+    setFormError(null);
+
+    if (!selectedFile && !description.trim()) {
+      setFormError('Por favor sube una imagen de referencia o describe tu idea antes de continuar.');
+      descriptionRef.current?.focus();
       return;
     }
 
     let imageUrl: string | null = null;
 
-    // Upload image to Cloudinary if there's a file
     if (selectedFile) {
       setIsUploading(true);
       imageUrl = await uploadToCloudinary(selectedFile);
       setIsUploading(false);
 
       if (!imageUrl) {
-        alert("Hubo un error subiendo la imagen. Por favor intenta de nuevo.");
+        setFormError('No pudimos subir la imagen en este momento. Por favor intenta de nuevo o envíanosla directamente por WhatsApp.');
         return;
       }
     }
 
-    const message = `Hola Q'Parche, quiero un diseño personalizado ($75.000):
+    const message = `Hola Q'Parche, quiero un diseño personalizado ($75.000 COP):
 
 Talla: ${size}
 Color: ${color}
-Idea/Notas: ${description || 'N/A'}
+Idea/Notas: ${description.trim() || 'N/A'}
 ${imageUrl ? `\nImagen: ${imageUrl}` : '(Sin imagen adjunta)'}`;
 
     const url = `https://wa.me/${waNumber}?text=${encodeURIComponent(message)}`;
-    window.open(url, '_blank');
-  };
-
-  const handleSelectIdea = (text: string) => {
-    setDescription(text);
-    // Scroll to the description textarea
-    descriptionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const link = document.createElement('a');
+    link.href = url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.click();
   };
 
   return (
-    <div className="min-h-screen bg-black text-slate-100 relative overflow-hidden">
-      {/* Background Splashes */}
-      <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-purple-500/5 rounded-full blur-[80px] -translate-y-1/2 translate-x-1/2 pointer-events-none"></div>
-      <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-indigo-500/5 rounded-full blur-[80px] translate-y-1/3 -translate-x-1/3 pointer-events-none"></div>
-
-      <div className="bg-black/40 backdrop-blur-md py-16 px-4 border-b border-slate-900 relative z-10">
+    <div className="min-h-screen bg-white text-slate-900 relative overflow-hidden">
+      {/* Header Banner */}
+      <section className="bg-gradient-to-br from-white via-rose-50/45 to-slate-100 bg-circuit-grid py-12 sm:py-16 px-4 border-b border-slate-200 relative z-10 overflow-hidden">
+        <div
+          className="pointer-events-none absolute -top-20 right-1/4 w-[380px] h-[240px] rounded-full blur-[110px] opacity-15"
+          style={{ backgroundColor: '#E10600' }}
+          aria-hidden="true"
+        />
         <div className="max-w-4xl mx-auto text-center">
-          <h1
-            className="font-display font-black mb-4 text-white uppercase italic"
-            style={{ fontSize: 'clamp(32px, 8vw, 64px)', lineHeight: '1.1', letterSpacing: '-0.02em' }}
-          >
+          <p className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-[#E10600] mb-2">
+            Diseño a tu medida
+          </p>
+          <h1 className="font-display font-extrabold mb-3 text-slate-900 uppercase italic text-4xl sm:text-6xl leading-none tracking-tight">
             Crea tu Camiseta
           </h1>
-          <p className="text-xl text-slate-400 font-medium max-w-2xl mx-auto opacity-85">
-            Sube tu diseño y nosotros lo hacemos realidad.
+          <p className="text-base sm:text-lg text-slate-600 font-medium max-w-2xl mx-auto">
+            Sube tu diseño o describe tu idea. Nosotros la llevamos a sublimación full color en Barranquilla.
           </p>
         </div>
-      </div>
+      </section>
 
-      <div className="max-w-5xl mx-auto py-12 px-4 sm:px-6 lg:px-8 relative z-10">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
-
-          {/* Left Column: Upload + IA */}
+      <div className="max-w-5xl mx-auto py-10 sm:py-14 px-4 sm:px-6 lg:px-8 relative z-10">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
+          {/* Left Column: Upload */}
           <div className="space-y-6">
-            {/* Upload area */}
             <div
-              className="border-4 border-dashed border-slate-800 rounded-[2.5rem] p-8 text-center hover:border-[#E10600] hover:bg-[#E10600]/5 transition-all cursor-pointer group bg-[#0e0e12] shadow-sm flex flex-col justify-center min-h-[320px]"
+              role="button"
+              tabIndex={0}
               onClick={() => fileInputRef.current?.click()}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  fileInputRef.current?.click();
+                }
+              }}
+              className="border-2 border-dashed border-slate-300 rounded-3xl p-8 text-center hover:border-[#E10600] hover:bg-red-50/40 transition-all cursor-pointer group bg-slate-50 flex flex-col justify-center min-h-[320px]"
             >
               <input
                 type="file"
@@ -132,98 +140,118 @@ ${imageUrl ? `\nImagen: ${imageUrl}` : '(Sin imagen adjunta)'}`;
 
               {imagePreview ? (
                 <div className="relative">
-                  <img src={imagePreview} alt="Preview" className="max-h-64 mx-auto rounded-2xl shadow-lg object-contain" />
-                  <div className="mt-4 text-sm text-slate-500 font-bold group-hover:text-[#E10600]">Clic para cambiar imagen</div>
+                  <img
+                    src={imagePreview}
+                    alt="Vista previa de tu diseño"
+                    className="max-h-64 mx-auto rounded-2xl shadow-md object-contain bg-white p-2 border border-slate-200"
+                  />
+                  <div className="mt-4 text-sm text-slate-600 font-bold group-hover:text-[#E10600]">
+                    Toca aquí para cambiar la imagen
+                  </div>
                 </div>
               ) : (
                 <div className="flex flex-col items-center">
-                  <div className="w-20 h-20 bg-black rounded-full flex items-center justify-center mb-5 group-hover:scale-110 transition-transform shadow-sm group-hover:bg-slate-900 text-slate-600 group-hover:text-[#E10600]">
+                  <div className="w-20 h-20 bg-white border border-slate-200 rounded-full flex items-center justify-center mb-5 group-hover:scale-105 transition-transform shadow-sm text-slate-500 group-hover:text-[#E10600] group-hover:border-red-200">
                     <Camera className="w-9 h-9" />
                   </div>
-                  <p className="font-bold text-xl mb-2 text-white group-hover:text-[#E10600]">Sube tu Imagen</p>
-                  <p className="text-sm text-slate-500 px-6 italic">Toca aquí para seleccionar tu diseño.</p>
+                  <p className="font-display font-extrabold text-2xl uppercase italic mb-1 text-slate-900 group-hover:text-[#E10600]">
+                    Sube tu Imagen
+                  </p>
+                  <p className="text-sm text-slate-500 px-6">
+                    Toca aquí para seleccionar un diseño, escudo o referencia.
+                  </p>
                 </div>
               )}
             </div>
 
-            <div className="bg-[#E10600]/10 p-5 rounded-2xl border border-[#E10600]/20 flex gap-3 items-start">
-              <AlertTriangle className="text-[#E10600] w-5 h-5 flex-shrink-0 mt-0.5" />
-              <p className="text-sm text-slate-300 leading-relaxed font-medium">
-                <strong>Nota:</strong> Al pedir, se abre WhatsApp. Recuerda <strong> Subir aqui la foto</strong> para poder personalizar tu camiseta.
+            <div className="bg-amber-50 p-5 rounded-2xl border border-amber-200 flex gap-3 items-start">
+              <AlertTriangle className="text-amber-600 w-5 h-5 flex-shrink-0 mt-0.5" />
+              <p className="text-sm text-amber-950 leading-relaxed font-medium">
+                <strong>Nota:</strong> Al hacer tu pedido se abrirá WhatsApp con tu solicitud. Recuerda subir aquí tu foto o describir los detalles para que nuestro equipo prepare tu muestra.
               </p>
             </div>
-
-            {/* IA Idea Generator - Oculto por ahora */}
-            {/* <IdeaGenerator onSelectIdea={handleSelectIdea} /> */}
           </div>
 
-          {/* Right Column: Options */}
-          <div className="space-y-8">
-            <div className="bg-[#0e0e12] p-8 md:p-10 rounded-[2.5rem] border border-slate-900 shadow-xl shadow-black sticky top-24">
-              <div className="flex justify-between items-center mb-8 border-b border-slate-900 pb-6">
-                <h3 className="text-3xl font-bold text-white uppercase italic">Configuración</h3>
+          {/* Right Column: Configuration */}
+          <div>
+            <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-[0_12px_36px_rgba(15,23,42,0.06)] lg:sticky lg:top-24">
+              <div className="flex justify-between items-center mb-7 border-b border-slate-200 pb-5">
+                <h2 className="text-3xl font-display font-extrabold text-slate-900 uppercase italic">
+                  Configuración
+                </h2>
                 <div className="text-right">
-                  <p className="text-sm text-slate-500 font-bold uppercase tracking-wider">Precio Único</p>
-                  <p className="text-3xl font-black text-[#E10600]">$75.000</p>
+                  <p className="text-[11px] text-slate-500 font-bold uppercase tracking-wider">
+                    Precio Único
+                  </p>
+                  <p className="text-2xl sm:text-3xl font-extrabold text-[#E10600] tabular-nums">
+                    $75.000 COP
+                  </p>
                 </div>
               </div>
 
-              <div className="mb-8">
-                <label className="block text-sm font-bold text-slate-500 mb-3 uppercase tracking-wide">Talla</label>
-                <SizeSelector
-                  selectedSize={size}
-                  onSizeChange={setSize}
-                />
+              <div className="mb-7">
+                <label className="block text-xs font-bold text-slate-600 mb-3 uppercase tracking-wider">
+                  Talla
+                </label>
+                <SizeSelector selectedSize={size} onSizeChange={setSize} />
               </div>
 
-              <div className="mb-8">
-                <label className="block text-sm font-bold text-slate-500 mb-3 uppercase tracking-wide">Color Camiseta</label>
-                <ColorSelector
-                  selectedColor={color}
-                  onColorChange={setColor}
-                />
+              <div className="mb-7">
+                <label className="block text-xs font-bold text-slate-600 mb-3 uppercase tracking-wider">
+                  Color base de camiseta
+                </label>
+                <ColorSelector selectedColor={color} onColorChange={setColor} />
               </div>
 
-              <div className="mb-8">
-                <label className="block text-sm font-bold text-slate-500 mb-3 uppercase tracking-wide">Observaciones / Detalles</label>
+              <div className="mb-6">
+                <label className="block text-xs font-bold text-slate-600 mb-2.5 uppercase tracking-wider">
+                  Observaciones / Detalles
+                </label>
                 <textarea
                   ref={descriptionRef}
                   value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Ej: Quiero mi nombre 'Miguel' en la espalda, número 10..."
-                  className="w-full bg-slate-900 border border-slate-800 rounded-2xl p-4 text-sm focus:ring-2 focus:ring-[#E10600] focus:border-transparent outline-none resize-none h-32 transition-all text-white"
+                  onChange={(e) => {
+                    setDescription(e.target.value);
+                    if (formError) setFormError(null);
+                  }}
+                  placeholder="Ej: Quiero mi nombre 'Miguel' en la espalda, número 10, estilo deportivo..."
+                  className="w-full bg-slate-50 border border-slate-300 focus:border-[#E10600] focus:bg-white rounded-2xl p-4 text-sm outline-none resize-none h-32 transition-colors text-slate-900 placeholder:text-slate-400"
                 />
-                {description && description.startsWith('Idea IA:') && (
-                  <p className="text-[10px] font-bold text-indigo-500 mt-1.5 flex items-center gap-1">
-                    Idea generada por IA
-                  </p>
-                )}
               </div>
 
+              {formError && (
+                <div className="mb-5 p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs sm:text-sm font-medium flex items-start gap-2.5">
+                  <AlertCircle className="w-4 h-4 text-[#E10600] shrink-0 mt-0.5" />
+                  <span>{formError}</span>
+                </div>
+              )}
+
               <button
+                type="button"
                 onClick={handleOrder}
                 disabled={isUploading}
-                className={`w-full bg-q-sport hover:bg-orange-700 text-white font-bold h-16 rounded-2xl flex items-center justify-center gap-3 transition-all shadow-xl shadow-orange-100 text-xl ${isUploading ? 'opacity-75 cursor-wait' : 'hover:-translate-y-1'}`}
+                className={`w-full min-h-[56px] bg-[#E10600] hover:bg-red-700 text-white font-extrabold rounded-xl flex items-center justify-center gap-3 transition-all shadow-[0_8px_20px_rgba(225,6,0,0.22)] text-base sm:text-lg uppercase italic tracking-wide ${
+                  isUploading ? 'opacity-75 cursor-wait' : 'hover:-translate-y-0.5'
+                }`}
               >
                 {isUploading ? (
                   <>
-                    <RefreshCcw className="w-6 h-6 animate-spin" />
-                    Subiendo...
+                    <RefreshCcw className="w-5 h-5 animate-spin" />
+                    Subiendo imagen...
                   </>
                 ) : (
                   <>
-                    <Send className="w-6 h-6" />
+                    <Send className="w-5 h-5" />
                     Pedir por WhatsApp
                   </>
                 )}
               </button>
 
-              <p className="text-center mt-4 text-sm text-slate-400 font-medium">
-                Se abrirá un chat con nuestro equipo.
+              <p className="text-center mt-3.5 text-xs sm:text-sm text-slate-500 font-medium">
+                Se abrirá un chat directo con nuestro taller para confirmar detalles.
               </p>
             </div>
           </div>
-
         </div>
       </div>
     </div>
