@@ -24,7 +24,7 @@ Tienda web de camisetas personalizadas estilo automovilismo en Barranquilla, Col
 3. Configura al menos `GEMINI_API_KEY` en `.env.local`:
    ```env
    GEMINI_API_KEY=tu_clave_de_gemini
-   GEMINI_MODEL=gemini-2.5-flash-lite
+   GEMINI_MODEL=auto
    ```
 
 4. Inicia el servidor de desarrollo (puerto `3000`):
@@ -37,14 +37,19 @@ Tienda web de camisetas personalizadas estilo automovilismo en Barranquilla, Col
 | Variable | Uso | Obligatoria |
 |---|---|---|
 | `GEMINI_API_KEY` | Clave privada de Google Gemini (solo servidor) | Sí |
-| `GEMINI_MODEL` | Modelo usado por `/api/chat` (por defecto `gemini-2.5-flash-lite`) | No |
+| `GEMINI_MODEL` | Modelo usado por `/api/chat` (`auto` por defecto: consulta `models.list()` y elige un modelo rápido/económico compatible con `generateContent`, o puedes fijar un ID exacto) | No |
 | `UPSTASH_REDIS_REST_URL` | URL REST de Upstash Redis (también admite `KV_REST_API_URL`) | Sí en producción |
 | `UPSTASH_REDIS_REST_TOKEN` | Token REST de Upstash Redis (también admite `KV_REST_API_TOKEN`) | Sí en producción |
 | `ALLOWED_ORIGINS` | Lista separada por comas de orígenes permitidos en `/api/chat` | No |
-| `ALLOW_IN_MEMORY_RATE_LIMIT` | Poner `true` solo para pruebas temporales sin Redis en Vercel | No |
 | `RATE_LIMIT_SALT` | Salt opcional para hash de IPs en el limitador | No |
 
-## Cómo probar una respuesta real de Gemini
+## Cómo verificar modelos disponibles y probar una respuesta real de Gemini
+
+Para consultar qué modelos tiene habilitados tu `GEMINI_API_KEY` con `generateContent`:
+
+```bash
+curl -s "https://generativelanguage.googleapis.com/v1beta/models?key=TU_GEMINI_API_KEY"
+```
 
 Con `GEMINI_API_KEY` configurada en `.env.local` y el servidor corriendo (`npm run dev`):
 
@@ -69,7 +74,7 @@ Los datos reales del catálogo, precios, envíos, tiempos y pagos están central
 1. Sube el repositorio a GitHub e impórtalo en Vercel.
 2. En **Project Settings > Environment Variables**, agrega:
    - `GEMINI_API_KEY`
-   - `GEMINI_MODEL=gemini-2.5-flash-lite`
+   - `GEMINI_MODEL=auto` (o un ID específico verificado en `models.list()`)
    - `UPSTASH_REDIS_REST_URL` y `UPSTASH_REDIS_REST_TOKEN` (puedes crear una base gratuita en Upstash o desde el Marketplace de Vercel)
    - `ALLOWED_ORIGINS=https://tu-dominio.vercel.app` (recomendado)
 3. Comando de build: `npm run build` · Directorio de salida: `dist`.

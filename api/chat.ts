@@ -423,14 +423,18 @@ function hashIdentifier(rawId: string): string {
     .slice(0, 24);
 }
 
-async function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+async function withTimeout<T>(
+  promise: Promise<T>,
+  timeoutMs: number,
+  timeoutCode = 'RATE_LIMIT_TIMEOUT'
+): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
       promise,
       new Promise<never>((_, reject) => {
         timer = setTimeout(() => {
-          reject(new Error('RATE_LIMIT_TIMEOUT'));
+          reject(new Error(timeoutCode));
         }, timeoutMs);
       }),
     ]);
@@ -772,6 +776,258 @@ function getClientIp(
   return fallbackIp || 'unknown';
 }
 
+const DEFAULT_GEMINI_MODEL_MODE = 'auto';
+const GEMINI_LIST_TIMEOUT_MS = 8000;
+const GEMINI_GENERATE_TIMEOUT_MS = 25000;
+const GEMINI_MODELS_CACHE_TTL_MS = 10 * 60 * 1000;
+
+const PREFERRED_ECONOMICAL_MODELS = [
+  'gemini-3.1-flash-lite',
+  'gemini-4-hydrogen',
+  'gemini-flash-lite-latest',
+  'gemini-2.5-flash-lite',
+  'gemini-3.5-flash-lite',
+  'gemini-3.8-flash',
+  'gemini-3.7-flash',
+  'gemini-3.6-flash',
+  'gemini-3.5-flash',
+  'gemini-3-flash-preview',
+  'gemini-2.5-flash',
+  'gemini-flash-latest',
+];
+
+const NON_CHAT_MODEL_RE =
+  /embedding|imagen|veo|lyria|tts|transcribe|live|robotics|omni|banana|image|decision|aqa|bisoci|learnlm|vision|audio|computer-use|deep-research|customtools|dialog|^gemma/i;
+const DEPRECATED_MODEL_RE =
+  /^gemini-1\.|^gemini-pro$|^gemini-2\.0-|-exp(?:-|$)|-001$|-002$/i;
+
+interface DiscoveredModelInfo {
+  id: string;
+  supportedActions: string[];
+  supportsGenerateContent: boolean;
+  isChatCandidate: boolean;
+}
+
+interface CachedGeminiModels {
+  expiresAt: number;
+  allModels: DiscoveredModelInfo[];
+  compatibleIds: string[];
+}
+
+const geminiModelsCache = new Map<string, CachedGeminiModels>();
+
+function getApiKeySignature(apiKey: string): string {
+  return crypto.createHash('sha256').update(apiKey).digest('hex').slice(0, 12);
+}
+
+function logGeminiDiag(payload: Record<string, unknown>): void {
+  console.error('[QParche][Gemini]', JSON.stringify(payload));
+}
+
+function scoreModelForAssistant(modelId: string): number {
+  const lower = modelId.toLowerCase();
+  const preferredIdx = PREFERRED_ECONOMICAL_MODELS.indexOf(lower);
+  if (preferredIdx !== -1) {
+    return preferredIdx;
+  }
+  if (lower.includes('flash-lite')) return 100;
+  if (lower.includes('hydrogen')) return 110;
+  if (lower.includes('flash')) return 200;
+  if (lower.includes('argon')) return 300;
+  if (lower.includes('pro') || lower.includes('neon') || lower.includes('carbon')) return 500;
+  return 400;
+}
+
+async function discoverGenerateContentModels(
+  ai: GoogleGenAI,
+  apiKey: string,
+  forceRefresh = false
+): Promise<{ allModels: DiscoveredModelInfo[]; compatibleIds: string[] }> {
+  const keySig = getApiKeySignature(apiKey);
+  const now = Date.now();
+  const cached = geminiModelsCache.get(keySig);
+  if (!forceRefresh && cached && cached.expiresAt > now) {
+    return {
+      allModels: cached.allModels,
+      compatibleIds: cached.compatibleIds,
+    };
+  }
+
+  const pager = await withTimeout(
+    ai.models.list({ config: { pageSize: 100 } }),
+    GEMINI_LIST_TIMEOUT_MS,
+    'GEMINI_TIMEOUT'
+  );
+
+  const allModels: DiscoveredModelInfo[] = [];
+  const seenIds = new Set<string>();
+  const deadline = now + GEMINI_LIST_TIMEOUT_MS;
+
+  for await (const model of pager) {
+    const rawName = (model.name || '').trim();
+    if (!rawName || rawName.startsWith('tunedModels/')) continue;
+    const id = rawName.replace(/^models\//, '');
+    if (!id || seenIds.has(id)) continue;
+    seenIds.add(id);
+
+    const actions = Array.isArray(model.supportedActions)
+      ? model.supportedActions.map((a) => String(a).toLowerCase())
+      : [];
+
+    const supportsGenerateContent =
+      actions.length > 0 ? actions.includes('generatecontent') : id.startsWith('gemini-');
+    const isChatCandidate =
+      supportsGenerateContent &&
+      id.startsWith('gemini-') &&
+      !NON_CHAT_MODEL_RE.test(id) &&
+      !DEPRECATED_MODEL_RE.test(id);
+
+    allModels.push({
+      id,
+      supportedActions: actions,
+      supportsGenerateContent,
+      isChatCandidate,
+    });
+
+    if (allModels.length >= 300 || Date.now() > deadline) {
+      break;
+    }
+  }
+
+  const compatibleIds = allModels
+    .filter((m) => m.isChatCandidate)
+    .map((m) => m.id)
+    .sort((a, b) => scoreModelForAssistant(a) - scoreModelForAssistant(b) || a.localeCompare(b));
+
+  geminiModelsCache.set(keySig, {
+    expiresAt: Date.now() + GEMINI_MODELS_CACHE_TTL_MS,
+    allModels,
+    compatibleIds,
+  });
+
+  return { allModels, compatibleIds };
+}
+
+interface ClassifiedGeminiError {
+  httpStatus: number;
+  code:
+    | 'MODEL_NOT_FOUND'
+    | 'PERMISSION_DENIED'
+    | 'QUOTA_EXCEEDED'
+    | 'INVALID_API_KEY'
+    | 'GEMINI_TIMEOUT'
+    | 'GEMINI_BAD_REQUEST'
+    | 'GEMINI_ERROR';
+  message: string;
+}
+
+function classifyGeminiError(
+  err: unknown,
+  requestedModel: string,
+  availableModels: string[]
+): ClassifiedGeminiError {
+  const errObj = err as { status?: number; code?: string; name?: string; message?: string };
+  const status = typeof errObj?.status === 'number' ? errObj.status : undefined;
+  const rawMessage = errObj?.message || '';
+  const lower = rawMessage.toLowerCase();
+
+  if (
+    status === 401 ||
+    lower.includes('api_key_invalid') ||
+    lower.includes('api key not valid') ||
+    lower.includes('api key expired') ||
+    lower.includes('api_key_expired') ||
+    lower.includes('invalid api key') ||
+    lower.includes('unauthenticated')
+  ) {
+    return {
+      httpStatus: 502,
+      code: 'INVALID_API_KEY',
+      message:
+        'La clave GEMINI_API_KEY configurada en el servidor no es válida o expiró. Verifica el valor en Vercel o Google AI Studio.',
+    };
+  }
+
+  if (
+    status === 429 ||
+    lower.includes('resource_exhausted') ||
+    lower.includes('quota') ||
+    lower.includes('rate limit') ||
+    lower.includes('too many requests')
+  ) {
+    return {
+      httpStatus: 429,
+      code: 'QUOTA_EXCEEDED',
+      message:
+        'La cuota o límite de uso de Gemini API se ha agotado temporalmente para este proyecto o modelo. Intenta de nuevo en unos momentos o revisa tu plan en Google AI Studio.',
+    };
+  }
+
+  if (
+    status === 403 ||
+    lower.includes('permission_denied') ||
+    lower.includes('permission denied') ||
+    lower.includes('caller does not have permission') ||
+    lower.includes('api_key_service_blocked') ||
+    lower.includes('has not been used in project') ||
+    lower.includes('is disabled')
+  ) {
+    return {
+      httpStatus: 502,
+      code: 'PERMISSION_DENIED',
+      message:
+        'La clave GEMINI_API_KEY no tiene permisos suficientes o la API de Gemini no está habilitada para este proyecto.',
+    };
+  }
+
+  if (
+    status === 404 ||
+    lower.includes('not_found') ||
+    lower.includes('is not found') ||
+    lower.includes('not supported for generatecontent') ||
+    lower.includes('model_not_found') ||
+    lower.includes('requested entity was not found')
+  ) {
+    const sample = availableModels.slice(0, 6);
+    const hint =
+      sample.length > 0
+        ? ` Modelos compatibles disponibles para tu API key: ${sample.join(', ')}.`
+        : '';
+    return {
+      httpStatus: 502,
+      code: 'MODEL_NOT_FOUND',
+      message: `El modelo "${requestedModel}" no existe, no está habilitado o no soporta generateContent para la API key actual.${hint}`,
+    };
+  }
+
+  if (
+    lower.includes('gemini_timeout') ||
+    errObj?.name === 'TimeoutError' ||
+    errObj?.name === 'AbortError'
+  ) {
+    return {
+      httpStatus: 504,
+      code: 'GEMINI_TIMEOUT',
+      message: 'La consulta a Gemini tardó demasiado en responder. Intenta nuevamente.',
+    };
+  }
+
+  if (status === 400 || lower.includes('invalid_argument')) {
+    return {
+      httpStatus: 502,
+      code: 'GEMINI_BAD_REQUEST',
+      message:
+        'Gemini rechazó la solicitud del asistente por formato o configuración incompatible del modelo.',
+    };
+  }
+
+  return {
+    httpStatus: 500,
+    code: 'GEMINI_ERROR',
+    message: 'Ocurrió un error al consultar el asistente de IA. Intenta de nuevo.',
+  };
+}
+
 async function processChatRequest(params: {
   method: string;
   body: unknown;
@@ -986,7 +1242,7 @@ async function processChatRequest(params: {
     }
   }
 
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  const apiKey = cleanEnvValue(process.env.GEMINI_API_KEY);
   if (!apiKey) {
     return {
       status: 503,
@@ -999,7 +1255,13 @@ async function processChatRequest(params: {
     };
   }
 
-  const modelName = process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash-lite';
+  const rawEnvModel = cleanEnvValue(process.env.GEMINI_MODEL);
+  const configuredModel = rawEnvModel.replace(/^models\//, '') || DEFAULT_GEMINI_MODEL_MODE;
+  const isAutoModel =
+    !configuredModel || configuredModel.toLowerCase() === DEFAULT_GEMINI_MODEL_MODE;
+
+  let activeModel = configuredModel;
+  let availableModels: string[] = [];
 
   try {
     const ai = new GoogleGenAI({
@@ -1010,6 +1272,57 @@ async function processChatRequest(params: {
         },
       },
     });
+
+    const discovery = await discoverGenerateContentModels(ai, apiKey);
+    availableModels = discovery.compatibleIds;
+
+    if (isAutoModel) {
+      if (availableModels.length === 0) {
+        logGeminiDiag({
+          event: 'no_compatible_models',
+          mode: 'auto',
+          discoveredCount: discovery.allModels.length,
+        });
+        return {
+          status: 502,
+          headers: rateHeaders,
+          body: {
+            error:
+              'No se encontraron modelos compatibles con generateContent para la GEMINI_API_KEY configurada.',
+            code: 'MODEL_NOT_FOUND',
+          },
+        };
+      }
+      activeModel = availableModels[0];
+    } else {
+      const matched = discovery.allModels.find((m) => m.id === configuredModel);
+      if (discovery.allModels.length > 0 && (!matched || !matched.supportsGenerateContent)) {
+        logGeminiDiag({
+          event: 'configured_model_unavailable',
+          requestedModel: configuredModel,
+          foundInList: Boolean(matched),
+          supportsGenerateContent: matched?.supportsGenerateContent ?? false,
+          availableSample: availableModels.slice(0, 8),
+        });
+        const sampleText =
+          availableModels.length > 0
+            ? ` Modelos compatibles disponibles para tu API key: ${availableModels
+                .slice(0, 6)
+                .join(', ')}.`
+            : '';
+        return {
+          status: 502,
+          headers: rateHeaders,
+          body: {
+            error: `El modelo "${configuredModel}" configurado en GEMINI_MODEL no está disponible o no soporta generateContent para esta API key.${sampleText}`,
+            code: 'MODEL_NOT_FOUND',
+            requestedModel: configuredModel,
+            availableModels: availableModels.slice(0, 8),
+          },
+        };
+      }
+      activeModel = configuredModel;
+    }
 
     const contents = normalizedMessages.map((m) => ({
       role: m.role === 'assistant' ? 'model' : 'user',
@@ -1023,10 +1336,11 @@ async function processChatRequest(params: {
       ],
     }));
 
-    const response = await ai.models.generateContent({
-      model: modelName,
-      contents,
-      config: {
+    const response = await withTimeout(
+      ai.models.generateContent({
+        model: activeModel,
+        contents,
+        config: {
         systemInstruction: buildSystemInstruction(),
         maxOutputTokens: 900,
         responseMimeType: 'application/json',
@@ -1105,7 +1419,10 @@ async function processChatRequest(params: {
           ],
         },
       },
-    });
+      }),
+      GEMINI_GENERATE_TIMEOUT_MS,
+      'GEMINI_TIMEOUT'
+    );
 
     const rawText = (response.text || '').trim();
     if (!rawText) {
@@ -1207,59 +1524,38 @@ async function processChatRequest(params: {
       headers: rateHeaders,
       body: {
         ...safePayload,
-        model: modelName,
+        model: activeModel,
       },
     };
   } catch (err: unknown) {
-    const errorObj = err as { status?: number; message?: string };
-    const status = errorObj?.status;
-    const message = errorObj?.message || '';
-    console.error('Gemini /api/chat error:', status, message);
-
-    if (status === 429 || message.includes('RESOURCE_EXHAUSTED')) {
-      return {
-        status: 429,
-        headers: rateHeaders,
-        body: {
-          error:
-            'El servicio de IA está con alta demanda en este momento. Intenta de nuevo en unos segundos.',
-        },
-      };
+    const classified = classifyGeminiError(err, activeModel, availableModels);
+    if (classified.code === 'MODEL_NOT_FOUND') {
+      geminiModelsCache.delete(getApiKeySignature(apiKey));
     }
 
-    if (status === 404 || message.includes('NOT_FOUND')) {
-      return {
-        status: 502,
-        headers: rateHeaders,
-        body: {
-          error: `El modelo "${modelName}" no está disponible para la API key o proyecto actual. Verifica GEMINI_MODEL o habilita el modelo en tu proyecto de Google AI.`,
-          code: 'MODEL_UNAVAILABLE',
-        },
-      };
-    }
-
-    if (
-      status === 400 ||
-      status === 401 ||
-      status === 403 ||
-      message.includes('API_KEY_INVALID') ||
-      message.includes('PERMISSION_DENIED')
-    ) {
-      return {
-        status: 502,
-        headers: rateHeaders,
-        body: {
-          error: 'La clave GEMINI_API_KEY no es válida o no tiene permisos para este modelo.',
-          code: 'INVALID_API_KEY',
-        },
-      };
-    }
+    const errObj = err as { status?: number; message?: string };
+    logGeminiDiag({
+      event: 'gemini_request_failed',
+      code: classified.code,
+      upstreamStatus: errObj?.status ?? null,
+      model: activeModel,
+      configuredMode: isAutoModel ? 'auto' : configuredModel,
+      availableSample: availableModels.slice(0, 6),
+      messageSnippet: (errObj?.message || '').slice(0, 220),
+    });
 
     return {
-      status: 500,
+      status: classified.httpStatus,
       headers: rateHeaders,
       body: {
-        error: 'Ocurrió un error al consultar el asistente de IA. Intenta de nuevo.',
+        error: classified.message,
+        code: classified.code,
+        ...(classified.code === 'MODEL_NOT_FOUND'
+          ? {
+              requestedModel: activeModel,
+              availableModels: availableModels.slice(0, 8),
+            }
+          : {}),
       },
     };
   }
