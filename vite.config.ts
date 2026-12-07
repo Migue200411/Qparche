@@ -15,6 +15,24 @@ export default defineConfig(({ mode }) => {
       plugins: [
         react(),
         tailwindcss(),
+        // Diagnóstico temporal en Build Logs (solo true/false, sin exponer valores)
+        {
+          name: 'qparche-build-env-diagnostic',
+          apply: 'build',
+          buildStart() {
+            const hasViteSupabaseUrl = Boolean(
+              (env.VITE_SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim()
+            );
+            const hasViteSupabaseAnonKey = Boolean(
+              (env.VITE_SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || '').trim()
+            );
+            console.info('[QParche Build Env Check]', {
+              vercelEnv: process.env.VERCEL_ENV || 'local',
+              VITE_SUPABASE_URL: hasViteSupabaseUrl,
+              VITE_SUPABASE_ANON_KEY: hasViteSupabaseAnonKey,
+            });
+          },
+        },
         // Dev API handler for /api/ai/suggest (mirrors Vercel serverless function)
         {
           name: 'ai-suggest-dev-api',
