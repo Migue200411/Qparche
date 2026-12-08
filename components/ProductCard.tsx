@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
-import { MessageCircle, Expand } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { MessageCircle, Expand, ArrowUpRight, AlertCircle } from 'lucide-react';
 import { Product, ShirtSize, Category } from '../types';
+import { buildWhatsappOrderUrl } from '../data/collectionsData';
+import { teamColors } from '../f1Data';
 import SizeSelector from './SizeSelector';
 import ImageViewer from './ImageViewer';
 import ProductGallery from './ProductGallery';
@@ -13,11 +16,12 @@ interface ProductCardProps {
 }
 
 const ProductCard: React.FC<ProductCardProps> = ({ product, category, isF1, teamColor }) => {
-  const [selectedSize, setSelectedSize] = useState<ShirtSize>(ShirtSize.M);
+  const [selectedSize, setSelectedSize] = useState<ShirtSize | null>(null);
+  const [sizeError, setSizeError] = useState(false);
   const [viewerOpen, setViewerOpen] = useState(false);
   const [viewerIdx, setViewerIdx] = useState(0);
-  const waNumber = '573004945790';
   const gallery = product.gallery;
+  const teamName = teamColors[product.id]?.name || product.name.replace(/^F1\s+/i, '').trim();
 
   const openViewer = (src: string) => {
     if (gallery) {
@@ -33,23 +37,19 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, category, isF1, team
   const viewerNext = gallery && viewerIdx < gallery.length - 1 ? () => setViewerIdx(viewerIdx + 1) : undefined;
 
   const handleOrder = () => {
-    const collectionName = isF1
-      ? 'Fórmula 1'
-      : category.charAt(0).toUpperCase() + category.slice(1);
-    const base = `Hola Q'Parche, quiero hacer un pedido:
+    if (!selectedSize) {
+      setSizeError(true);
+      return;
+    }
 
-Producto: ${product.name}
-Colección: ${collectionName}
-Talla: ${selectedSize}
-Precio: $${product.price.toLocaleString('es-CO')} COP`;
-    const message = isF1
-      ? `${base}
+    const url = buildWhatsappOrderUrl({
+      productName: product.name.trim(),
+      team: isF1 ? teamName : category.charAt(0).toUpperCase() + category.slice(1),
+      garmentType: isF1 ? 'Camiseta F1' : 'Camiseta Deportiva',
+      size: selectedSize,
+      priceCop: product.price,
+    });
 
-Personalización (nombre y número): (completar)
-Pago: 50% anticipo · 50% contra entrega`
-      : base;
-
-    const url = `https://wa.me/${waNumber}?text=${encodeURIComponent(message)}`;
     const link = document.createElement('a');
     link.href = url;
     link.target = '_blank';
@@ -58,7 +58,7 @@ Pago: 50% anticipo · 50% contra entrega`
   };
 
   return (
-    <article className="bg-white rounded-2xl overflow-hidden transition-all duration-300 border border-slate-200/90 shadow-[0_6px_20px_rgba(15,23,42,0.05)] hover:shadow-[0_18px_40px_rgba(15,23,42,0.10)] hover:border-slate-300 flex flex-col h-full group hover:-translate-y-1">
+    <article className="bg-white rounded-2xl overflow-hidden transition-all duration-300 border border-slate-200/90 shadow-[0_6px_20px_rgba(17,17,17,0.05)] hover:shadow-[0_18px_40px_rgba(17,17,17,0.10)] hover:border-slate-300 flex flex-col h-full group hover:-translate-y-1">
       {/* Studio Image / Gallery */}
       {product.gallery ? (
         <ProductGallery
@@ -79,12 +79,12 @@ Pago: 50% anticipo · 50% contra entrega`
             loading="lazy"
             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
-          <div className="absolute inset-0 bg-slate-900/0 group-hover:bg-slate-900/5 transition-colors duration-300 flex items-center justify-center">
-            <div className="w-10 h-10 bg-white/95 backdrop-blur-sm rounded-full flex items-center justify-center text-slate-900 opacity-0 group-hover:opacity-100 transition-all shadow-md scale-90 group-hover:scale-100 border border-slate-200">
+          <div className="absolute inset-0 bg-[#111111]/0 group-hover:bg-[#111111]/5 transition-colors duration-300 flex items-center justify-center">
+            <div className="w-10 h-10 bg-white/95 backdrop-blur-sm rounded-full flex items-center justify-center text-[#111111] opacity-0 group-hover:opacity-100 transition-all shadow-md scale-90 group-hover:scale-100 border border-slate-200">
               <Expand className="w-4 h-4" />
             </div>
           </div>
-          <div className="absolute top-3 right-3 bg-white/95 backdrop-blur-sm text-slate-900 border border-slate-200/80 font-extrabold px-3 py-1 rounded-lg text-xs shadow-sm tabular-nums">
+          <div className="absolute top-3 right-3 bg-white/95 backdrop-blur-sm text-[#111111] border border-slate-200/80 font-extrabold px-3 py-1 rounded-lg text-xs shadow-sm tabular-nums">
             ${product.price.toLocaleString('es-CO')} COP
           </div>
           {isF1 && teamColor && (
@@ -109,9 +109,12 @@ Pago: 50% anticipo · 50% contra entrega`
       {/* Card Content */}
       <div className="p-5 flex-1 flex flex-col">
         <div className="flex items-start justify-between gap-2 mb-1.5">
-          <h3 className="text-lg font-display font-extrabold text-slate-900 uppercase italic tracking-tight leading-tight">
+          <Link
+            to={`/producto/${product.id}`}
+            className="text-lg font-display font-extrabold text-[#111111] hover:text-[#E10600] uppercase italic tracking-tight leading-tight transition-colors"
+          >
             {product.name}
-          </h3>
+          </Link>
           {isF1 && teamColor && (
             <span
               className="w-2.5 h-2.5 rounded-full shrink-0 mt-1.5 ring-1 ring-slate-200"
@@ -125,22 +128,38 @@ Pago: 50% anticipo · 50% contra entrega`
           {product.description}
         </p>
 
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-4">
-          {isF1
-            ? 'Nombre y número incluidos · Pago 50/50'
-            : 'Envío gratis BQ · Precio final'}
-        </p>
+        <div className="flex items-center justify-between gap-2 mb-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            Nombre y dorsal incluidos
+          </p>
+          <Link
+            to={`/producto/${product.id}`}
+            className="text-[11px] font-extrabold uppercase tracking-wider text-[#E10600] hover:underline inline-flex items-center gap-0.5 shrink-0"
+          >
+            Ver detalle
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
 
-        <div className="mt-auto space-y-4">
+        <div className="mt-auto space-y-3.5">
           <div>
-            <label className="block text-[10px] font-bold text-slate-500 mb-2 uppercase tracking-[0.16em]">
-              Selecciona tu talla
+            <label className="block text-[10px] font-bold text-slate-600 mb-2 uppercase tracking-[0.16em]">
+              Selecciona tu talla *
             </label>
             <SizeSelector
               selectedSize={selectedSize}
-              onSizeChange={setSelectedSize}
+              onSizeChange={(s) => {
+                setSelectedSize(s);
+                setSizeError(false);
+              }}
               compact
             />
+            {sizeError && (
+              <p className="mt-2 text-[11px] font-bold text-[#E10600] flex items-center gap-1">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                Elige una talla (S–XXL) antes de pedir.
+              </p>
+            )}
           </div>
 
           <button
@@ -150,10 +169,10 @@ Pago: 50% anticipo · 50% contra entrega`
           >
             <span className="flex items-center gap-2 uppercase italic text-sm tracking-wide">
               <MessageCircle className="w-4 h-4 shrink-0" />
-              Personalizar y Pedir
+              Pedir por WhatsApp
             </span>
-            <span className="text-[10px] text-white/85 font-semibold tracking-wider">
-              {isF1 ? 'Reserva con el 50% por WhatsApp' : 'Pedir en Barranquilla'}
+            <span className="text-[10px] text-white/90 font-semibold tracking-wider">
+              Reserva 50% · Nombre y dorsal opcional
             </span>
           </button>
         </div>

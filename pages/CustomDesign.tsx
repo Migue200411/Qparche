@@ -10,7 +10,7 @@ const CustomDesign: React.FC = () => {
   const [isUploading, setIsUploading] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const [size, setSize] = useState<ShirtSize>(ShirtSize.M);
+  const [size, setSize] = useState<ShirtSize | null>(null);
   const [color, setColor] = useState<ShirtColor>(ShirtColor.BLANCO);
   const [description, setDescription] = useState('');
 
@@ -58,6 +58,11 @@ const CustomDesign: React.FC = () => {
   const handleOrder = async () => {
     setFormError(null);
 
+    if (!size) {
+      setFormError('Por favor selecciona una talla (S–XXL) antes de continuar.');
+      return;
+    }
+
     if (!selectedFile && !description.trim()) {
       setFormError('Por favor sube una imagen de referencia o describe tu idea antes de continuar.');
       descriptionRef.current?.focus();
@@ -79,6 +84,7 @@ const CustomDesign: React.FC = () => {
 
     const message = `Hola Q'Parche, quiero un diseño personalizado ($75.000 COP):
 
+Tipo de prenda: Camiseta Personalizada (Sube tu Diseño)
 Talla: ${size}
 Color: ${color}
 Idea/Notas: ${description.trim() || 'N/A'}

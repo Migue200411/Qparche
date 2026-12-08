@@ -173,7 +173,7 @@ const Catalog: React.FC<CatalogProps> = ({ category, subset, onOpenAssistant }) 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-7">
           {!isF1 && (
             <Link
-              to="/crear"
+              to="/personaliza"
               className="group bg-slate-50 rounded-2xl p-6 flex flex-col justify-between border border-slate-200 hover:border-slate-300 hover:-translate-y-1 hover:shadow-lg transition-all min-h-[420px]"
             >
               <div>

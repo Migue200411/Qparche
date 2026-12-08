@@ -715,7 +715,7 @@ const Admin: React.FC = () => {
           )}
 
           <div className="mt-6 pt-4 border-t border-white/10 flex items-center justify-between text-xs text-slate-400">
-            <a href="/#/" className="hover:text-white inline-flex items-center gap-1">
+            <a href="/" className="hover:text-white inline-flex items-center gap-1">
               Volver a la tienda <ExternalLink className="w-3.5 h-3.5" />
             </a>
             <span>Powered by Actinexo</span>
@@ -770,7 +770,7 @@ const Admin: React.FC = () => {
 
         <div className="p-3 border-t border-white/10 space-y-1.5">
           <a
-            href="/#/"
+            href="/"
             className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs text-slate-300 hover:bg-white/5 hover:text-white transition"
           >
             <span>Ir a Q&apos;Parche</span>
@@ -832,7 +832,7 @@ const Admin: React.FC = () => {
             </nav>
             <div className="p-3 border-t border-white/10 space-y-1.5">
               <a
-                href="/#/"
+                href="/"
                 className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs text-slate-300 hover:bg-white/5"
               >
                 <span>Ir a Q&apos;Parche</span>

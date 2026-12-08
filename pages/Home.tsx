@@ -1,90 +1,61 @@
 import React, { useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, MessageCircle, ArrowUpRight, ZoomIn, Sparkles, SlidersHorizontal } from 'lucide-react';
+import {
+  ArrowRight,
+  MessageCircle,
+  ArrowUpRight,
+  Sparkles,
+  CheckCircle2,
+  Truck,
+  CreditCard,
+  ShieldCheck,
+  ChevronDown,
+} from 'lucide-react';
 import ImageViewer from '../components/ImageViewer';
 import ShirtAssistant from '../components/ShirtAssistant';
+import F1QuickConfigurator from '../components/F1QuickConfigurator';
+import {
+  BUZO_STORE_PRODUCTS,
+  F1_STORE_PRODUCTS,
+  FIVE_LAUNCH_TEAMS,
+  POLO_STORE_PRODUCTS,
+  WA_NUMBER,
+} from '../data/collectionsData';
 
 interface HomeProps {
   onOpenAssistant?: () => void;
 }
 
-const waNumber = '573004945790';
-const waLink = `https://wa.me/${waNumber}?text=${encodeURIComponent("Hola Q'Parche, quiero hacer un pedido de camiseta.")}`;
+const waLink = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(
+  "Hola Q'Parche, quiero información y asesoría para hacer un pedido."
+)}`;
 
-const heroShowcaseModels = [
-  {
-    id: 'cadillac-gold',
-    name: 'Cadillac F1 · Gold Edition',
-    subtitle: 'Dorsal #11 Checo o personalizable',
-    image: '/images/f1/cadillac-gold-frontal.png',
-    accentColor: '#D4AF37',
-  },
-  {
-    id: 'mercedes-blanca',
-    name: 'Mercedes AMG · White Edition',
-    subtitle: 'Edición Especial Blanca',
-    image: '/images/f1/mercedes-blanca-frontal.jpg',
-    accentColor: '#00D2BE',
-  },
-  {
-    id: 'ferrari-hp',
-    name: 'Scuderia Ferrari · HP Red & White',
-    subtitle: 'Nueva Edición 2026',
-    image: '/images/f1/ferrari-hp-frontal.jpg',
-    accentColor: '#E10600',
-  },
+const featuredCamisetas = [
+  F1_STORE_PRODUCTS.find((p) => p.id === 'f15')!,
+  F1_STORE_PRODUCTS.find((p) => p.id === 'f13')!,
+  F1_STORE_PRODUCTS.find((p) => p.id === 'f14')!,
+  F1_STORE_PRODUCTS.find((p) => p.id === 'f7')!,
 ];
 
-const featuredProducts = [
-  {
-    id: 'f15',
-    name: 'F1 Cadillac Gold',
-    team: 'Cadillac Formula 1',
-    price: 70000,
-    image: '/images/f1/cadillac-gold-frontal.png',
-    accentColor: '#D4AF37',
-    tag: 'Nuevo Drop',
-  },
-  {
-    id: 'f13',
-    name: 'F1 Mercedes Blanca',
-    team: 'Mercedes AMG',
-    price: 70000,
-    image: '/images/f1/mercedes-blanca-frontal.jpg',
-    accentColor: '#00D2BE',
-    tag: 'Edición White',
-  },
-  {
-    id: 'f14',
-    name: 'F1 Ferrari HP',
-    team: 'Scuderia Ferrari HP',
-    price: 70000,
-    image: '/images/f1/ferrari-hp-frontal.jpg',
-    accentColor: '#E10600',
-    tag: 'Temporada 2026',
-  },
-  {
-    id: 'f7',
-    name: 'F1 Red Bull Racing',
-    team: 'Red Bull Racing',
-    price: 70000,
-    image: '/images/Red Bull.jpeg',
-    accentColor: '#1E3A8A',
-    tag: 'Más Vendida',
-  },
+const newCollectionHighlights = [
+  BUZO_STORE_PRODUCTS.find((p) => p.id === 'buzo-cadillac')!,
+  BUZO_STORE_PRODUCTS.find((p) => p.id === 'buzo-ferrari')!,
+  BUZO_STORE_PRODUCTS.find((p) => p.id === 'buzo-redbull')!,
+  POLO_STORE_PRODUCTS.find((p) => p.id === 'polo-mercedes')!,
+  POLO_STORE_PRODUCTS.find((p) => p.id === 'polo-mclaren')!,
 ];
 
 const customerStories = [
   {
     image: '/images/social/speed-wash-1.jpg?v=1',
-    alt: 'Cliente Speed Wash con camisetas personalizadas',
+    alt: 'Cliente Speed Wash con camisetas personalizadas Q Parche',
     name: 'Speed Wash',
     model: 'Uniformes de Equipo',
     quote: 'Camisetas personalizadas para todo el equipo listas en pista.',
   },
   {
     image: '/images/social/migue-1.jpg?v=1',
-    alt: 'Cliente Migue con camiseta Red Bull Racing',
+    alt: 'Cliente Migue N. con camiseta Red Bull Racing',
     name: 'Migue N.',
     model: 'Red Bull Racing #1',
     quote: 'La personalización con mi nombre quedó exacta y la tela es muy fresca.',
@@ -98,15 +69,34 @@ const customerStories = [
   },
 ];
 
-const Home: React.FC<HomeProps> = ({ onOpenAssistant }) => {
-  const [activeHeroModelIdx, setActiveHeroModelIdx] = useState(0);
-  const [heroModalOpen, setHeroModalOpen] = useState(false);
+const faqItems = [
+  {
+    q: '¿Qué tallas manejan en camisetas, buzos y polos?',
+    a: 'Todas nuestras referencias se confeccionan bajo pedido en tallas S, M, L, XL y XXL. Si necesitas orientación sobre medidas específicas antes de confirmar, nuestro equipo las valida contigo por WhatsApp.',
+  },
+  {
+    q: '¿Qué diferencias hay entre los buzos y las polos disponibles?',
+    a: 'En buzos ofrecemos dos modalidades bajo pedido para Ferrari, Mercedes, McLaren, Red Bull y Cadillac: Buzo deportivo ($84.900 COP) y Buzo Burda ($99.900 COP). En polos manejamos exclusivamente la línea Polo Polux ($74.900 COP) para esas mismas 5 escuderías.',
+  },
+  {
+    q: '¿Cómo funciona la personalización en las camisetas F1?',
+    a: 'Todas las camisetas de Fórmula 1 ($70.000 COP) incluyen nombre y dorsal en la espalda sin costo adicional. También puedes subir tu propia imagen o diseño desde $75.000 COP en la sección Personaliza.',
+  },
+  {
+    q: '¿Cuánto tiempo tarda la confección bajo pedido?',
+    a: 'No manejamos inventario acumulado; cada prenda se elabora especialmente para ti. Los modelos del catálogo toman entre 2 y 3 días hábiles y los diseños personalizados propios entre 3 y 5 días hábiles.',
+  },
+  {
+    q: '¿Cómo se realizan los pagos y envíos en Colombia?',
+    a: 'Trabajamos con reserva del 50 % por Nequi, Daviplata o Bancolombia y el 50 % restante contra entrega o antes del despacho nacional. En Barranquilla y Soledad el envío es gratis; al resto de Colombia despachamos por Interrapidísimo ($10.000 - $15.000 COP contra entrega).',
+  },
+];
 
+const Home: React.FC<HomeProps> = ({ onOpenAssistant }) => {
   const [selectedStoryIdx, setSelectedStoryIdx] = useState<number | null>(null);
   const [activeStoryMobile, setActiveStoryMobile] = useState(0);
+  const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
   const carouselRef = useRef<HTMLDivElement>(null);
-
-  const activeHero = heroShowcaseModels[activeHeroModelIdx];
 
   const handleMobileScroll = () => {
     if (carouselRef.current) {
@@ -118,150 +108,87 @@ const Home: React.FC<HomeProps> = ({ onOpenAssistant }) => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col font-body bg-white text-slate-900">
+    <div className="min-h-screen flex flex-col font-body bg-white text-[#111111]">
       {/* ══════════════════════════════════════════════════════
-          HERO PRINCIPAL — ESTÉTICA CLARA, METÁLICA Y DINÁMICA
+          1. HERO PRINCIPAL — EDITORIAL MOTORSPORT & SPORTSWEAR
       ══════════════════════════════════════════════════════ */}
-      <section className="relative pt-8 sm:pt-14 pb-12 sm:pb-20 border-b border-slate-200 overflow-hidden bg-gradient-to-br from-white via-rose-50/45 to-slate-100 bg-circuit-grid">
-        {/* Difuminado motorsport sutil en rojo y color del drop activo */}
+      <section className="relative bg-[#111111] text-white border-b border-slate-800 overflow-hidden">
         <div
-          className="pointer-events-none absolute -top-24 -left-24 w-[420px] h-[420px] rounded-full blur-[120px] opacity-20"
+          className="pointer-events-none absolute -top-24 -left-24 w-[440px] h-[440px] rounded-full blur-[130px] opacity-25"
           style={{ backgroundColor: '#E10600' }}
           aria-hidden="true"
         />
-        <div
-          className="pointer-events-none absolute top-1/4 right-0 w-[460px] h-[460px] rounded-full blur-[130px] opacity-15 transition-colors duration-500"
-          style={{ backgroundColor: activeHero.accentColor }}
-          aria-hidden="true"
-        />
-
-        {/* Subtle motorsport apex & telemetry track SVG curves */}
-        <svg
-          className="pointer-events-none absolute -right-16 top-0 h-full w-[580px] text-slate-300/75 hidden lg:block"
-          viewBox="0 0 580 720"
-          fill="none"
-          aria-hidden="true"
-        >
-          <path d="M540 -20 C360 120, 440 310, 220 440 C90 518, 60 640, 40 740" stroke="currentColor" strokeWidth="1.5" strokeDasharray="8 8" />
-          <path d="M590 40 C410 175, 490 365, 270 495 C140 573, 110 695, 90 795" stroke="#E10600" strokeOpacity="0.28" strokeWidth="2.5" />
-          <path d="M620 110 C455 245, 520 415, 315 545" stroke="#E10600" strokeOpacity="0.14" strokeWidth="1.5" />
-        </svg>
-
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20 relative z-10">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-            {/* Columna Izquierda: Propuesta comercial y CTAs */}
-            <div className="lg:col-span-7 flex flex-col text-left">
+            {/* Left Copy & Dual CTAs */}
+            <div className="lg:col-span-6 text-left">
               <p className="text-[11px] sm:text-xs font-extrabold uppercase tracking-[0.22em] text-[#E10600] mb-3">
-                Colección Motorsport · Confección en Barranquilla
+                Q&apos;Parche · Motorsport &amp; Sportswear
               </p>
 
-              <h1 className="font-display font-extrabold text-slate-900 italic uppercase text-5xl sm:text-6xl xl:text-[80px] tracking-tight leading-[0.9] mb-5">
-                Tu pasión.
-                <br />
-                <span className="text-[#E10600]">Tu escudería.</span>
+              <h1 className="font-display font-extrabold text-white italic uppercase text-5xl sm:text-7xl xl:text-[84px] tracking-tight leading-[0.9] mb-5">
+                Viste tu <span className="text-[#E10600]">pasión.</span>
               </h1>
 
-              <p className="text-slate-600 text-base sm:text-lg font-medium leading-relaxed max-w-xl mb-5">
-                Camisetas de automovilismo de alto contraste en sublimación full color, personalizadas con tu nombre y número favoritos.
+              <p className="text-slate-300 text-base sm:text-lg font-medium leading-relaxed max-w-xl mb-7">
+                Tu estilo, tu equipo y tu pasión. Descubre nuestra colección Motorsport &amp; Sportswear en camisetas F1 personalizadas, buzos y polos Polux confeccionados bajo pedido.
               </p>
 
-              <div className="flex items-baseline gap-2.5 mb-7">
-                <span className="text-xs uppercase tracking-wider text-slate-500 font-bold">
-                  Ediciones desde
-                </span>
-                <span className="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums">
-                  $70.000 COP
-                </span>
-              </div>
-
-              <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 mb-8 w-full sm:w-auto">
-                <Link
-                  to="/f1"
-                  className="min-h-[52px] px-7 py-3.5 rounded-xl text-sm sm:text-base font-extrabold text-white bg-[#E10600] hover:bg-red-700 transition-all duration-200 flex items-center justify-center gap-2.5 uppercase italic tracking-wider shadow-[0_8px_22px_rgba(225,6,0,0.24)] hover:-translate-y-0.5"
-                >
-                  Explorar Colección
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
-
+              <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 mb-8">
                 <a
-                  href={waLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="min-h-[52px] px-7 py-3.5 rounded-xl text-sm sm:text-base font-bold text-slate-900 bg-white hover:bg-slate-50 border border-slate-300 hover:border-slate-400 transition-all duration-200 flex items-center justify-center gap-2 tracking-wide shadow-sm hover:-translate-y-0.5"
+                  href="#colecciones"
+                  className="min-h-[52px] px-7 py-3.5 rounded-xl text-sm sm:text-base font-extrabold text-white bg-[#E10600] hover:bg-red-700 transition-all duration-200 flex items-center justify-center gap-2.5 uppercase italic tracking-wider shadow-[0_10px_26px_rgba(225,6,0,0.35)] hover:-translate-y-0.5"
                 >
-                  <MessageCircle className="w-4 h-4 text-emerald-600" />
-                  Pedir por WhatsApp
+                  Explorar colección
+                  <ArrowRight className="w-4 h-4" />
                 </a>
+
+                <Link
+                  to="/camisetas"
+                  className="min-h-[52px] px-7 py-3.5 rounded-xl text-sm sm:text-base font-bold text-[#111111] bg-white hover:bg-slate-100 transition-all duration-200 flex items-center justify-center gap-2 tracking-wide hover:-translate-y-0.5"
+                >
+                  Ver camisetas F1
+                  <ArrowUpRight className="w-4 h-4 text-[#E10600]" />
+                </Link>
               </div>
 
-              {/* Unboxed value line */}
-              <div className="pt-6 border-t border-slate-200 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm text-slate-600 font-semibold">
-                <span>Personalización incluida</span>
-                <span className="text-slate-300" aria-hidden="true">/</span>
+              <div className="pt-6 border-t border-white/15 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm text-slate-300 font-semibold">
+                <span>Camisetas F1 desde $70.000</span>
+                <span className="text-white/30" aria-hidden="true">/</span>
+                <span>Buzos y Polos Polux</span>
+                <span className="text-white/30" aria-hidden="true">/</span>
                 <span>Envío gratis Barranquilla y Soledad</span>
-                <span className="text-slate-300" aria-hidden="true">/</span>
-                <span>Reserva con el 50 %</span>
               </div>
             </div>
 
-            {/* Columna Derecha: Studio Showcase */}
-            <div className="lg:col-span-5 flex flex-col items-center">
-              <div className="w-full max-w-[430px] rounded-3xl overflow-hidden border border-slate-200 bg-white shadow-[0_24px_60px_rgba(15,23,42,0.10)] relative group">
-                <div
-                  className="h-1.5 w-full transition-colors duration-300"
-                  style={{ backgroundColor: activeHero.accentColor }}
-                />
-
-                <div
-                  className="aspect-[4/5] overflow-hidden bg-slate-50 relative cursor-pointer"
-                  onClick={() => setHeroModalOpen(true)}
-                >
+            {/* Right Editorial Motorsport Visual */}
+            <div className="lg:col-span-6">
+              <div className="relative rounded-3xl overflow-hidden border border-white/15 bg-slate-900 shadow-[0_28px_70px_rgba(0,0,0,0.45)]">
+                <div className="h-1.5 w-full bg-[#E10600]" />
+                <div className="aspect-[4/3] overflow-hidden relative">
                   <img
-                    key={activeHero.id}
-                    src={activeHero.image}
-                    alt={activeHero.name}
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 animate-gallery-fade"
+                    src="/images/collections/hero-editorial.jpg"
+                    alt="Moda Motorsport & Sportswear Q'Parche"
+                    className="w-full h-full object-cover"
                   />
-
-                  <div className="absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-slate-950/80 via-slate-950/35 to-transparent flex items-end justify-between gap-3">
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#111111]/85 via-transparent to-transparent" />
+                  <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6 flex items-end justify-between gap-4">
                     <div>
-                      <p className="text-white font-display font-extrabold text-xl uppercase italic tracking-tight leading-none mb-1">
-                        {activeHero.name}
+                      <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#E10600] mb-1">
+                        Colección 2026
                       </p>
-                      <p className="text-xs text-slate-200 font-medium">
-                        {activeHero.subtitle}
+                      <p className="font-display font-extrabold text-xl sm:text-2xl uppercase italic text-white leading-none">
+                        Pista &amp; Streetwear bajo pedido
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setHeroModalOpen(true);
-                      }}
-                      aria-label={`Ampliar foto de ${activeHero.name}`}
-                      className="w-10 h-10 rounded-xl bg-white/95 text-slate-900 shadow-md flex items-center justify-center shrink-0 hover:scale-105 transition-transform"
+                    <Link
+                      to="/buzos"
+                      className="min-h-[40px] px-4 py-2 rounded-xl bg-white/95 hover:bg-white text-[#111111] text-xs font-extrabold uppercase tracking-wider whitespace-nowrap inline-flex items-center gap-1.5 transition-colors"
                     >
-                      <ZoomIn className="w-4 h-4" />
-                    </button>
+                      Nuevo Drop
+                      <ArrowRight className="w-3.5 h-3.5 text-[#E10600]" />
+                    </Link>
                   </div>
-                </div>
-
-                {/* Selector rápido de drops */}
-                <div className="p-2.5 bg-slate-50 border-t border-slate-200 flex items-center gap-1.5">
-                  {heroShowcaseModels.map((m, idx) => (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => setActiveHeroModelIdx(idx)}
-                      className={`flex-1 min-h-[40px] py-2 px-2 rounded-xl text-[11px] font-bold uppercase tracking-wide whitespace-nowrap transition-all ${
-                        activeHeroModelIdx === idx
-                          ? 'bg-slate-900 text-white shadow-sm'
-                          : 'bg-white text-slate-600 hover:text-slate-900 border border-slate-200/80'
-                      }`}
-                    >
-                      {idx === 0 ? 'Cadillac Gold' : idx === 1 ? 'Mercedes White' : 'Ferrari HP'}
-                    </button>
-                  ))}
                 </div>
               </div>
             </div>
@@ -270,66 +197,165 @@ const Home: React.FC<HomeProps> = ({ onOpenAssistant }) => {
       </section>
 
       {/* ══════════════════════════════════════════════════════
-          CINTA MARQUEE METÁLICA
+          2. EXPLORA NUESTRAS COLECCIONES (3 TARJETAS VISUALES)
       ══════════════════════════════════════════════════════ */}
-      <div className="py-2.5 bg-slate-100 border-b border-slate-200 overflow-hidden">
-        <div className="flex w-max animate-marquee space-x-8 text-[11px] font-extrabold uppercase italic tracking-widest text-slate-700">
-          <span>Nuevos drops disponibles</span>
-          <span className="text-[#E10600]">/</span>
-          <span>Cadillac Gold, Mercedes White &amp; Ferrari HP</span>
-          <span className="text-[#E10600]">/</span>
-          <span>Sublimación full HD de alto contraste</span>
-          <span className="text-[#E10600]">/</span>
-          <span>Nombre y número incluidos en tu camiseta</span>
-          <span className="text-[#E10600]">/</span>
-          <span>Envío gratis en Barranquilla y Soledad</span>
-          <span className="text-[#E10600]">/</span>
-          <span>Reserva con el 50 % y paga el saldo al recibir</span>
-          <span className="text-[#E10600]">/</span>
-          <span>Nuevos drops disponibles</span>
-          <span className="text-[#E10600]">/</span>
-          <span>Cadillac Gold, Mercedes White &amp; Ferrari HP</span>
-          <span className="text-[#E10600]">/</span>
-          <span>Sublimación full HD de alto contraste</span>
-          <span className="text-[#E10600]">/</span>
-          <span>Nombre y número incluidos en tu camiseta</span>
-          <span className="text-[#E10600]">/</span>
-          <span>Envío gratis en Barranquilla y Soledad</span>
-          <span className="text-[#E10600]">/</span>
-          <span>Reserva con el 50 % y paga el saldo al recibir</span>
-        </div>
-      </div>
-
-      {/* ══════════════════════════════════════════════════════
-          COLECCIÓN DESTACADA (4 MODELOS INSIGNIA)
-      ══════════════════════════════════════════════════════ */}
-      <section className="py-16 sm:py-20 bg-gradient-to-b from-slate-50/80 via-white to-rose-50/35 bg-speed-lines border-b border-slate-200 relative overflow-hidden">
-        <div
-          className="pointer-events-none absolute -bottom-24 left-1/4 w-[480px] h-[260px] rounded-full blur-[120px] opacity-10"
-          style={{ backgroundColor: '#E10600' }}
-          aria-hidden="true"
-        />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+      <section id="colecciones" className="py-16 sm:py-20 bg-white border-b border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10 sm:mb-12">
             <div>
               <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#E10600] mb-1.5">
-                Parrilla destacada
+                Líneas de producto
               </p>
-              <h2 className="font-display font-extrabold text-3xl sm:text-5xl text-slate-900 italic uppercase tracking-tight leading-none">
-                Elige tu escudería.
+              <h2 className="font-display font-extrabold text-3xl sm:text-5xl text-[#111111] italic uppercase tracking-tight leading-none">
+                Explora nuestras colecciones.
               </h2>
             </div>
             <p className="text-slate-600 text-sm sm:text-base font-medium max-w-md">
-              Encuentra tus colores y personaliza cada camiseta con nombre y dorsal incluidos.
+              Tres líneas pensadas para la pista y la calle, confeccionadas bajo pedido en tallas S a XXL.
             </p>
           </div>
 
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-7">
+            {/* Card 1: Camisetas F1 */}
+            <Link
+              to="/camisetas"
+              className="group rounded-3xl overflow-hidden border border-slate-200 bg-slate-50 hover:border-[#E10600] transition-all duration-300 flex flex-col hover:-translate-y-1 shadow-[0_8px_24px_rgba(17,17,17,0.05)]"
+            >
+              <div className="aspect-[4/5] relative overflow-hidden bg-white">
+                <img
+                  src="/images/f1/cadillac-gold-frontal.png"
+                  alt="Camisetas F1 personalizadas Q Parche"
+                  loading="lazy"
+                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+                <div className="absolute top-3 right-3 bg-[#111111] text-white px-3 py-1 rounded-lg text-xs font-extrabold tabular-nums">
+                  $70.000 COP
+                </div>
+                <div className="absolute bottom-0 inset-x-0 h-1 bg-[#E10600]" />
+              </div>
+              <div className="p-6 flex flex-col flex-1 justify-between bg-white">
+                <div>
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#E10600] block mb-1">
+                    15 modelos · Personalización incluida
+                  </span>
+                  <h3 className="font-display font-extrabold text-2xl text-[#111111] uppercase italic tracking-tight mb-2">
+                    Camisetas F1
+                  </h3>
+                  <p className="text-sm text-slate-600 leading-relaxed mb-4">
+                    Ediciones inspiradas en las escuderías de Fórmula 1 con tu nombre y dorsal incluidos.
+                  </p>
+                </div>
+                <span className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#111111] group-hover:text-[#E10600] transition-colors">
+                  Explorar Camisetas F1
+                  <ArrowRight className="w-4 h-4 text-[#E10600]" />
+                </span>
+              </div>
+            </Link>
+
+            {/* Card 2: Buzos deportivos */}
+            <Link
+              to="/buzos"
+              className="group rounded-3xl overflow-hidden border border-slate-200 bg-slate-50 hover:border-[#E10600] transition-all duration-300 flex flex-col hover:-translate-y-1 shadow-[0_8px_24px_rgba(17,17,17,0.05)]"
+            >
+              <div className="aspect-[4/5] relative overflow-hidden bg-slate-100">
+                <img
+                  src="/images/collections/buzo-ferrari.jpg"
+                  alt="Buzos deportivos y Buzos Burda Motorsport"
+                  loading="lazy"
+                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+                <div className="absolute top-3 right-3 bg-[#E10600] text-white px-3 py-1 rounded-lg text-xs font-extrabold tabular-nums">
+                  Desde $84.900 COP
+                </div>
+                <div className="absolute bottom-0 inset-x-0 h-1 bg-[#111111]" />
+              </div>
+              <div className="p-6 flex flex-col flex-1 justify-between bg-white">
+                <div>
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#E10600] block mb-1">
+                    Deportivo ($84.900) · Burda ($99.900)
+                  </span>
+                  <h3 className="font-display font-extrabold text-2xl text-[#111111] uppercase italic tracking-tight mb-2">
+                    Buzos deportivos
+                  </h3>
+                  <p className="text-sm text-slate-600 leading-relaxed mb-4">
+                    Lanzamiento en 5 escuderías seleccionadas: Ferrari, Mercedes, McLaren, Red Bull y Cadillac.
+                  </p>
+                </div>
+                <span className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#111111] group-hover:text-[#E10600] transition-colors">
+                  Explorar Buzos
+                  <ArrowRight className="w-4 h-4 text-[#E10600]" />
+                </span>
+              </div>
+            </Link>
+
+            {/* Card 3: Polos Polux */}
+            <Link
+              to="/polos"
+              className="group rounded-3xl overflow-hidden border border-slate-200 bg-slate-50 hover:border-[#E10600] transition-all duration-300 flex flex-col hover:-translate-y-1 shadow-[0_8px_24px_rgba(17,17,17,0.05)]"
+            >
+              <div className="aspect-[4/5] relative overflow-hidden bg-slate-100">
+                <img
+                  src="/images/collections/polo-mercedes.jpg"
+                  alt="Polos Polux Motorsport Q Parche"
+                  loading="lazy"
+                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+                <div className="absolute top-3 right-3 bg-[#111111] text-white px-3 py-1 rounded-lg text-xs font-extrabold tabular-nums">
+                  $74.900 COP
+                </div>
+                <div className="absolute bottom-0 inset-x-0 h-1 bg-[#E10600]" />
+              </div>
+              <div className="p-6 flex flex-col flex-1 justify-between bg-white">
+                <div>
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#E10600] block mb-1">
+                    Referencia única · Polo Polux
+                  </span>
+                  <h3 className="font-display font-extrabold text-2xl text-[#111111] uppercase italic tracking-tight mb-2">
+                    Polos
+                  </h3>
+                  <p className="text-sm text-slate-600 leading-relaxed mb-4">
+                    Estilo clásico motorsport con cuello en 5 escuderías insignia bajo pedido.
+                  </p>
+                </div>
+                <span className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#111111] group-hover:text-[#E10600] transition-colors">
+                  Explorar Polos Polux
+                  <ArrowRight className="w-4 h-4 text-[#E10600]" />
+                </span>
+              </div>
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* ══════════════════════════════════════════════════════
+          3. COLECCIÓN DESTACADA — CAMISETAS F1 INSIGNIA
+      ══════════════════════════════════════════════════════ */}
+      <section className="py-16 sm:py-20 bg-slate-50 bg-speed-lines border-b border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10 sm:mb-12">
+            <div>
+              <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#E10600] mb-1.5">
+                Colección destacada
+              </p>
+              <h2 className="font-display font-extrabold text-3xl sm:text-5xl text-[#111111] italic uppercase tracking-tight leading-none">
+                Camisetas Fórmula 1.
+              </h2>
+            </div>
+            <Link
+              to="/camisetas"
+              className="inline-flex items-center gap-2 text-xs sm:text-sm font-extrabold uppercase tracking-wider text-[#111111] hover:text-[#E10600] transition-colors"
+            >
+              Ver los 15 modelos
+              <ArrowRight className="w-4 h-4 text-[#E10600]" />
+            </Link>
+          </div>
+
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-            {featuredProducts.map((prod) => (
+            {featuredCamisetas.map((prod) => (
               <Link
                 key={prod.id}
-                to="/f1"
-                className="group rounded-2xl overflow-hidden border border-slate-200 bg-white hover:border-slate-300 transition-all duration-300 flex flex-col hover:-translate-y-1 shadow-[0_6px_20px_rgba(15,23,42,0.05)] hover:shadow-[0_16px_36px_rgba(15,23,42,0.10)]"
+                to={prod.route}
+                className="group rounded-2xl overflow-hidden border border-slate-200 bg-white hover:border-[#111111] transition-all duration-300 flex flex-col hover:-translate-y-1 shadow-[0_6px_20px_rgba(17,17,17,0.05)]"
               >
                 <div className="aspect-[4/5] relative overflow-hidden bg-slate-50">
                   <img
@@ -338,151 +364,243 @@ const Home: React.FC<HomeProps> = ({ onOpenAssistant }) => {
                     loading="lazy"
                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
-
-                  <div className="absolute top-3 left-3 bg-white/95 backdrop-blur-sm px-2.5 py-1 rounded-md border border-slate-200/80 text-[10px] font-extrabold uppercase tracking-wider text-slate-900 shadow-sm">
-                    {prod.tag}
-                  </div>
-
+                  {prod.badge && (
+                    <div className="absolute top-3 left-3 bg-white/95 px-2.5 py-1 rounded-md border border-slate-200 text-[10px] font-extrabold uppercase tracking-wider text-[#111111]">
+                      {prod.badge}
+                    </div>
+                  )}
                   <div
-                    className="absolute bottom-0 left-0 right-0 h-1 transition-all duration-300 group-hover:h-1.5"
+                    className="absolute bottom-0 inset-x-0 h-1"
                     style={{ backgroundColor: prod.accentColor }}
                   />
                 </div>
-
                 <div className="p-4 flex flex-col flex-grow justify-between">
                   <div>
                     <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider block mb-1">
                       {prod.team}
                     </span>
-                    <h3 className="font-display font-extrabold text-base sm:text-lg text-slate-900 group-hover:text-[#E10600] transition-colors uppercase tracking-tight line-clamp-1 mb-1 italic">
+                    <h3 className="font-display font-extrabold text-base sm:text-lg text-[#111111] group-hover:text-[#E10600] transition-colors uppercase italic tracking-tight line-clamp-1 mb-1">
                       {prod.name}
                     </h3>
-                    <p className="text-xs sm:text-sm font-extrabold text-slate-900 tabular-nums">
+                    <p className="text-xs sm:text-sm font-extrabold text-[#111111] tabular-nums">
                       ${prod.price.toLocaleString('es-CO')} COP
                     </p>
                   </div>
-
-                  <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-slate-600 group-hover:text-slate-900 transition-colors">
-                    <span>Personalizar</span>
-                    <ArrowUpRight className="w-4 h-4 text-[#E10600] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                  <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-slate-600 group-hover:text-[#111111]">
+                    <span>Elegir talla</span>
+                    <ArrowUpRight className="w-4 h-4 text-[#E10600]" />
                   </div>
                 </div>
               </Link>
             ))}
           </div>
-
-          <div className="mt-10 sm:mt-12 flex flex-col sm:flex-row items-center justify-center gap-3">
-            <Link
-              to="/f1"
-              className="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2.5 px-8 py-3.5 rounded-xl bg-slate-900 hover:bg-[#E10600] text-white font-extrabold text-xs sm:text-sm uppercase tracking-wider transition-colors shadow-sm"
-            >
-              Ver Catálogo Completo (15 Modelos)
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-            <Link
-              to="/crear"
-              className="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-900 font-bold text-xs sm:text-sm uppercase tracking-wider transition-colors"
-            >
-              <SlidersHorizontal className="w-4 h-4 text-[#E10600]" />
-              Subir mi propio diseño
-            </Link>
-          </div>
         </div>
       </section>
 
       {/* ══════════════════════════════════════════════════════
-          SECCIÓN IA — ENCUENTRA TU CAMISETA CON IA
+          4. NUEVA COLECCIÓN — "LA PASIÓN NO SE QUEDA EN LA PISTA."
       ══════════════════════════════════════════════════════ */}
-      <section
-        id="encuentra-tu-camiseta"
-        className="py-16 sm:py-20 border-b border-slate-200 bg-gradient-to-br from-slate-100 via-rose-50/45 to-slate-100 bg-circuit-grid relative overflow-hidden"
-      >
+      <section className="py-16 sm:py-20 bg-[#111111] text-white border-b border-slate-800 relative overflow-hidden">
         <div
-          className="pointer-events-none absolute top-0 right-1/4 w-[460px] h-[360px] rounded-full blur-[130px] opacity-15"
+          className="pointer-events-none absolute -bottom-24 right-1/4 w-[480px] h-[300px] rounded-full blur-[130px] opacity-20"
           style={{ backgroundColor: '#E10600' }}
           aria-hidden="true"
         />
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 sm:mb-10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10 sm:mb-12">
             <div>
-              <p className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#E10600] mb-2">
-                <Sparkles className="w-3.5 h-3.5" />
-                Asesor Comercial IA
+              <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#E10600] mb-2">
+                Nueva Colección · 5 Escuderías Seleccionadas
               </p>
-              <h2 className="font-display font-extrabold text-3xl sm:text-5xl text-slate-900 italic uppercase tracking-tight leading-none mb-2">
-                Encuentra tu camiseta con IA.
+              <h2 className="font-display font-extrabold text-3xl sm:text-5xl text-white italic uppercase tracking-tight leading-none mb-3">
+                La pasión no se queda en la pista.
               </h2>
-              <p className="text-slate-600 text-sm sm:text-base font-medium max-w-2xl">
-                Cuéntale tus gustos, escudería, talla y presupuesto para recibir recomendaciones reales del catálogo y preparar tu solicitud por WhatsApp.
+              <p className="text-slate-300 text-sm sm:text-base font-medium max-w-2xl">
+                Lleva la estética de Ferrari, Mercedes, McLaren, Red Bull y Cadillac en nuestros nuevos Buzos (Deportivo $84.900 · Burda $99.900) y Polos Polux ($74.900).
               </p>
             </div>
-            {onOpenAssistant && (
-              <button
-                type="button"
-                onClick={onOpenAssistant}
-                className="sm:hidden min-h-[44px] px-4 py-2.5 rounded-xl bg-[#E10600] text-white text-xs font-extrabold uppercase tracking-wider inline-flex items-center justify-center gap-2 shadow-sm"
-              >
-                <Sparkles className="w-4 h-4" />
-                Abrir en pantalla completa
-              </button>
-            )}
+
+            <div className="flex flex-wrap gap-2">
+              {FIVE_LAUNCH_TEAMS.map((t) => (
+                <span
+                  key={t.key}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 border border-white/15 text-xs font-bold uppercase tracking-wider text-white"
+                >
+                  <span
+                    className="w-2 h-2 rounded-full"
+                    style={{ backgroundColor: t.accentColor }}
+                  />
+                  {t.name}
+                </span>
+              ))}
+            </div>
           </div>
 
-          <ShirtAssistant />
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-5">
+            {newCollectionHighlights.map((item) => (
+              <Link
+                key={item.id}
+                to={item.route}
+                className="group rounded-2xl overflow-hidden bg-white/5 border border-white/15 hover:border-[#E10600] transition-all flex flex-col hover:-translate-y-1"
+              >
+                <div className="aspect-[3/4] relative overflow-hidden bg-slate-900">
+                  <img
+                    src={item.image}
+                    alt={item.name}
+                    loading="lazy"
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                  <div
+                    className="absolute bottom-0 inset-x-0 h-1"
+                    style={{ backgroundColor: item.accentColor }}
+                  />
+                </div>
+                <div className="p-4 flex flex-col flex-1 justify-between">
+                  <div>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+                      {item.collection === 'buzos' ? 'Buzo Motorsport' : 'Polo Polux'}
+                    </span>
+                    <h3 className="font-display font-extrabold text-base text-white uppercase italic tracking-tight line-clamp-1 mb-1">
+                      {item.name}
+                    </h3>
+                  </div>
+                  <p className="text-xs font-extrabold text-[#E10600] tabular-nums mt-2">
+                    {item.collection === 'buzos' ? 'Desde $84.900 COP' : '$74.900 COP'}
+                  </p>
+                </div>
+              </Link>
+            ))}
+          </div>
+
+          <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-3">
+            <Link
+              to="/buzos"
+              className="w-full sm:w-auto min-h-[48px] px-7 py-3 rounded-xl bg-[#E10600] hover:bg-red-700 text-white font-extrabold text-xs sm:text-sm uppercase italic tracking-wider inline-flex items-center justify-center gap-2 transition-colors"
+            >
+              Ver todos los Buzos
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+            <Link
+              to="/polos"
+              className="w-full sm:w-auto min-h-[48px] px-7 py-3 rounded-xl bg-white hover:bg-slate-100 text-[#111111] font-extrabold text-xs sm:text-sm uppercase italic tracking-wider inline-flex items-center justify-center gap-2 transition-colors"
+            >
+              Ver todas las Polos Polux
+              <ArrowRight className="w-4 h-4 text-[#E10600]" />
+            </Link>
+          </div>
         </div>
       </section>
 
       {/* ══════════════════════════════════════════════════════
-          PERSONALIZACIÓN Y COMPRA — 3 PASOS CLAROS
+          5. PERSONALIZA TU CAMISETA (CONFIGURADOR + ASESOR IA)
+      ══════════════════════════════════════════════════════ */}
+      <section className="py-16 sm:py-20 bg-slate-50 bg-circuit-grid border-b border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+            <div>
+              <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#E10600] mb-1.5">
+                Estampado bajo pedido
+              </p>
+              <h2 className="font-display font-extrabold text-3xl sm:text-5xl text-[#111111] italic uppercase tracking-tight leading-none">
+                Personaliza tu camiseta.
+              </h2>
+            </div>
+            <p className="text-slate-600 text-sm sm:text-base font-medium max-w-md">
+              Elige tu diseño F1 con nombre y dorsal sin costo adicional, o sube tu propia imagen.
+            </p>
+          </div>
+
+          <F1QuickConfigurator />
+
+          {/* Asesor Comercial IA Q'Parche */}
+          <div id="encuentra-tu-camiseta" className="mt-14 pt-12 border-t border-slate-200 max-w-5xl mx-auto">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+              <div>
+                <p className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#E10600] mb-1.5">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  Asesor Comercial IA
+                </p>
+                <h3 className="font-display font-extrabold text-2xl sm:text-4xl text-[#111111] italic uppercase tracking-tight leading-none">
+                  ¿Dudas entre camiseta, buzo o polo? Pregúntale a la IA.
+                </h3>
+              </div>
+              {onOpenAssistant && (
+                <button
+                  type="button"
+                  onClick={onOpenAssistant}
+                  className="sm:hidden min-h-[44px] px-4 py-2.5 rounded-xl bg-[#E10600] text-white text-xs font-extrabold uppercase tracking-wider inline-flex items-center justify-center gap-2"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  Abrir asesor completo
+                </button>
+              )}
+            </div>
+
+            <ShirtAssistant />
+          </div>
+        </div>
+      </section>
+
+      {/* ══════════════════════════════════════════════════════
+          6. EXPERIENCIA Q'PARCHE (BENEFICIOS REALES)
       ══════════════════════════════════════════════════════ */}
       <section className="py-16 sm:py-20 bg-white border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-left mb-12">
+          <div className="mb-12">
             <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#E10600] mb-1.5">
-              Proceso rápido
+              Compromiso Q&apos;Parche
             </p>
-            <h2 className="font-display font-extrabold text-3xl sm:text-5xl text-slate-900 italic uppercase tracking-tight mb-2">
-              Tu camiseta. Tu estilo.
+            <h2 className="font-display font-extrabold text-3xl sm:text-5xl text-[#111111] italic uppercase tracking-tight">
+              Experiencia Q&apos;Parche.
             </h2>
-            <p className="text-slate-600 text-sm sm:text-base font-medium">
-              De la parrilla a tus manos en tres pasos sencillos.
-            </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
-            <div className="p-7 rounded-2xl bg-slate-50 border border-slate-200 text-left hover:border-slate-300 transition-colors">
-              <span className="font-display font-extrabold text-4xl sm:text-5xl text-[#E10600] italic mb-3 block tabular-nums">
-                01
-              </span>
-              <h3 className="font-display font-extrabold text-xl text-slate-900 uppercase italic tracking-tight mb-2">
-                Elige tu escudería
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200">
+              <div className="w-11 h-11 rounded-xl bg-red-50 border border-red-200 flex items-center justify-center text-[#E10600] mb-4">
+                <CheckCircle2 className="w-5 h-5" />
+              </div>
+              <h3 className="font-display font-extrabold text-xl text-[#111111] uppercase italic mb-2">
+                Confección bajo pedido
               </h3>
               <p className="text-sm text-slate-600 leading-relaxed">
-                Explora los modelos inspirados en Fórmula 1 o sube tu propia imagen y selecciona tu talla.
+                Cada prenda se confecciona especialmente para tu talla en 2 a 3 días hábiles para catálogo.
               </p>
             </div>
 
-            <div className="p-7 rounded-2xl bg-slate-50 border border-slate-200 text-left hover:border-slate-300 transition-colors">
-              <span className="font-display font-extrabold text-4xl sm:text-5xl text-[#E10600] italic mb-3 block tabular-nums">
-                02
-              </span>
-              <h3 className="font-display font-extrabold text-xl text-slate-900 uppercase italic tracking-tight mb-2">
-                Personaliza sin costo extra
+            <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200">
+              <div className="w-11 h-11 rounded-xl bg-red-50 border border-red-200 flex items-center justify-center text-[#E10600] mb-4">
+                <Sparkles className="w-5 h-5" />
+              </div>
+              <h3 className="font-display font-extrabold text-xl text-[#111111] uppercase italic mb-2">
+                Personalización F1
               </h3>
               <p className="text-sm text-slate-600 leading-relaxed">
-                Añade tu nombre y número en tipografía motorsport con sublimación full HD que no se cuartea.
+                Sublimación full color con tu nombre y dorsal incluidos en todas las camisetas F1.
               </p>
             </div>
 
-            <div className="p-7 rounded-2xl bg-slate-50 border border-slate-200 text-left hover:border-slate-300 transition-colors">
-              <span className="font-display font-extrabold text-4xl sm:text-5xl text-[#E10600] italic mb-3 block tabular-nums">
-                03
-              </span>
-              <h3 className="font-display font-extrabold text-xl text-slate-900 uppercase italic tracking-tight mb-2">
-                Reserva con el 50 %
+            <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200">
+              <div className="w-11 h-11 rounded-xl bg-red-50 border border-red-200 flex items-center justify-center text-[#E10600] mb-4">
+                <CreditCard className="w-5 h-5" />
+              </div>
+              <h3 className="font-display font-extrabold text-xl text-[#111111] uppercase italic mb-2">
+                Reserva 50 / 50
               </h3>
               <p className="text-sm text-slate-600 leading-relaxed">
-                Confirma tu pedido por WhatsApp, iniciamos confección en 2 a 3 días y pagas el saldo al recibir.
+                Anticipo del 50 % por Nequi, Daviplata o Bancolombia y el saldo al recibir tu pedido.
+              </p>
+            </div>
+
+            <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200">
+              <div className="w-11 h-11 rounded-xl bg-red-50 border border-red-200 flex items-center justify-center text-[#E10600] mb-4">
+                <Truck className="w-5 h-5" />
+              </div>
+              <h3 className="font-display font-extrabold text-xl text-[#111111] uppercase italic mb-2">
+                Envíos a toda Colombia
+              </h3>
+              <p className="text-sm text-slate-600 leading-relaxed">
+                Gratis en Barranquilla y Soledad; despachos seguros vía Interrapidísimo al resto del país.
               </p>
             </div>
           </div>
@@ -490,15 +608,15 @@ const Home: React.FC<HomeProps> = ({ onOpenAssistant }) => {
       </section>
 
       {/* ══════════════════════════════════════════════════════
-          COMUNIDAD EN PISTA — TESTIMONIOS REALES
+          7. COMUNIDAD Q'PARCHE — TESTIMONIOS REALES
       ══════════════════════════════════════════════════════ */}
       <section className="py-16 sm:py-20 bg-slate-50 border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-left mb-10 sm:mb-12">
+          <div className="mb-10 sm:mb-12">
             <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#E10600] mb-1.5">
               Comunidad Q&apos;Parche
             </p>
-            <h2 className="font-display font-extrabold text-3xl sm:text-5xl text-slate-900 italic uppercase tracking-tight mb-2">
+            <h2 className="font-display font-extrabold text-3xl sm:text-5xl text-[#111111] italic uppercase tracking-tight mb-2">
               La comunidad ya está en pista.
             </h2>
             <p className="text-slate-600 text-sm sm:text-base font-medium">
@@ -525,13 +643,12 @@ const Home: React.FC<HomeProps> = ({ onOpenAssistant }) => {
                     className="w-full h-full object-cover transition-transform duration-300 hover:scale-[1.02]"
                   />
                 </div>
-
                 <div className="p-5 flex flex-col justify-between flex-grow border-t border-slate-100">
                   <p className="text-sm text-slate-700 leading-relaxed italic mb-3">
                     &ldquo;{story.quote}&rdquo;
                   </p>
                   <div>
-                    <h4 className="font-bold text-sm text-slate-900">{story.name}</h4>
+                    <h3 className="font-bold text-sm text-[#111111]">{story.name}</h3>
                     <p className="text-[11px] text-[#E10600] font-bold uppercase tracking-wider">
                       {story.model}
                     </p>
@@ -555,31 +672,81 @@ const Home: React.FC<HomeProps> = ({ onOpenAssistant }) => {
       </section>
 
       {/* ══════════════════════════════════════════════════════
-          CIERRE COMERCIAL
+          8. PREGUNTAS FRECUENTES (FAQ)
       ══════════════════════════════════════════════════════ */}
-      <section className="py-16 sm:py-20 bg-gradient-to-br from-rose-50/60 via-white to-slate-100 bg-speed-lines relative overflow-hidden">
+      <section className="py-16 sm:py-20 bg-white border-b border-slate-200">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-10">
+            <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#E10600] mb-1.5">
+              Dudas resueltas
+            </p>
+            <h2 className="font-display font-extrabold text-3xl sm:text-5xl text-[#111111] italic uppercase tracking-tight">
+              Preguntas frecuentes.
+            </h2>
+          </div>
+
+          <div className="space-y-3">
+            {faqItems.map((item, idx) => {
+              const isOpen = openFaqIdx === idx;
+              return (
+                <div
+                  key={idx}
+                  className="rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
+                    aria-expanded={isOpen}
+                    className="w-full px-5 sm:px-6 py-4 text-left flex items-center justify-between gap-4 hover:bg-slate-100/70 transition-colors"
+                  >
+                    <span className="font-bold text-sm sm:text-base text-[#111111]">
+                      {item.q}
+                    </span>
+                    <ChevronDown
+                      className={`w-5 h-5 text-[#E10600] shrink-0 transition-transform duration-200 ${
+                        isOpen ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+                  {isOpen && (
+                    <div className="px-5 sm:px-6 pb-5 pt-1 text-sm text-slate-600 leading-relaxed border-t border-slate-200/70 bg-white">
+                      {item.a}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* ══════════════════════════════════════════════════════
+          9. CIERRE COMERCIAL
+      ══════════════════════════════════════════════════════ */}
+      <section className="py-16 sm:py-20 bg-[#111111] text-white relative overflow-hidden">
         <div
-          className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] h-[280px] rounded-full blur-[130px] opacity-15"
+          className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] h-[280px] rounded-full blur-[130px] opacity-25"
           style={{ backgroundColor: '#E10600' }}
           aria-hidden="true"
         />
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
           <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-[#E10600] mb-2">
-            Hecha a tu medida
+            Confección bajo pedido · Garantía de taller
           </p>
-          <h2 className="font-display font-extrabold text-3xl sm:text-5xl text-slate-900 italic uppercase tracking-tight mb-3">
-            ¿Listo para la próxima carrera?
+          <h2 className="font-display font-extrabold text-3xl sm:text-5xl text-white italic uppercase tracking-tight mb-3">
+            ¿Listo para vestir tu escudería?
           </h2>
-          <p className="text-slate-600 text-sm sm:text-base font-medium max-w-lg mx-auto mb-8">
-            Lleva los colores de tu escudería favorita y hazla tuya con tu nombre y número.
+          <p className="text-slate-300 text-sm sm:text-base font-medium max-w-lg mx-auto mb-8 inline-flex items-center justify-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+            Atención directa por WhatsApp para confirmar tu talla y diseño antes de confeccionar.
           </p>
 
           <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center items-center">
             <Link
-              to="/f1"
-              className="w-full sm:w-auto min-h-[52px] px-8 py-3.5 rounded-xl text-sm sm:text-base font-extrabold text-white bg-[#E10600] hover:bg-red-700 transition-all uppercase italic tracking-wider flex items-center justify-center gap-2 shadow-[0_8px_22px_rgba(225,6,0,0.22)] hover:-translate-y-0.5"
+              to="/camisetas"
+              className="w-full sm:w-auto min-h-[52px] px-8 py-3.5 rounded-xl text-sm sm:text-base font-extrabold text-white bg-[#E10600] hover:bg-red-700 transition-all uppercase italic tracking-wider flex items-center justify-center gap-2 shadow-[0_8px_22px_rgba(225,6,0,0.32)] hover:-translate-y-0.5"
             >
-              Explorar Camisetas
+              Ver Catálogo F1
               <ArrowRight className="w-4 h-4" />
             </Link>
 
@@ -587,22 +754,14 @@ const Home: React.FC<HomeProps> = ({ onOpenAssistant }) => {
               href={waLink}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full sm:w-auto min-h-[52px] px-7 py-3.5 rounded-xl text-sm sm:text-base font-bold text-slate-900 bg-slate-50 hover:bg-slate-100 border border-slate-300 transition-all flex items-center justify-center gap-2 tracking-wide"
+              className="w-full sm:w-auto min-h-[52px] px-7 py-3.5 rounded-xl text-sm sm:text-base font-bold text-[#111111] bg-white hover:bg-slate-100 transition-all flex items-center justify-center gap-2 tracking-wide"
             >
               <MessageCircle className="w-4 h-4 text-emerald-600" />
-              Hablar por WhatsApp
+              Pedir por WhatsApp
             </a>
           </div>
         </div>
       </section>
-
-      <ImageViewer
-        src={activeHero.image}
-        alt={activeHero.name}
-        isOpen={heroModalOpen}
-        onClose={() => setHeroModalOpen(false)}
-        imageLabel={activeHero.name}
-      />
 
       <ImageViewer
         src={selectedStoryIdx !== null ? customerStories[selectedStoryIdx].image : ''}

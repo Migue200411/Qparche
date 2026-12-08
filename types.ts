@@ -3,7 +3,7 @@ export enum ShirtSize {
   M = 'M',
   L = 'L',
   XL = 'XL',
-  XXL = 'XXL'
+  XXL = 'XXL',
 }
 
 export enum ShirtColor {
@@ -13,14 +13,18 @@ export enum ShirtColor {
   ROJO = 'Rojo',
   AZUL = 'Azul',
   VERDE = 'Verde',
-  NARANJA = 'Naranja'
+  NARANJA = 'Naranja',
 }
 
 export type Category = 'deportiva' | 'custom' | 'amor_amistad';
 
+export type CollectionSlug = 'camisetas' | 'buzos' | 'polos' | 'personaliza';
+
+export type BuzoModality = 'deportivo' | 'burda';
+
 export interface GalleryImage {
   src: string;
-  label: string; // "Vista frontal", "Vista trasera", "Producto"
+  label: string;
 }
 
 export interface Product {
@@ -28,10 +32,41 @@ export interface Product {
   name: string;
   price: number;
   image: string;
-  gallery?: GalleryImage[]; // optional multi-image gallery; use image as fallback
+  gallery?: GalleryImage[];
   category: Category;
   tags?: string[];
   description?: string;
+}
+
+export interface GarmentOption {
+  id: string;
+  label: string;
+  garmentTypeName: string;
+  price: number;
+  subtitle: string;
+}
+
+export interface StoreProduct {
+  id: string;
+  slug: string;
+  name: string;
+  team: string;
+  teamKey: 'ferrari' | 'mercedes' | 'mclaren' | 'redbull' | 'cadillac' | string;
+  collection: CollectionSlug;
+  garmentTypeLabel: string;
+  price: number;
+  options?: GarmentOption[];
+  accentColor: string;
+  secondaryColor: string;
+  image: string;
+  gallery: GalleryImage[];
+  hasConceptualVisual?: boolean;
+  isReferenceArtOnly?: boolean;
+  customizableNameNumber: boolean;
+  description: string;
+  shortNote: string;
+  badge?: string;
+  route: string;
 }
 
 export interface DesignRequest {

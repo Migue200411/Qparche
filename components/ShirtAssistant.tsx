@@ -53,17 +53,17 @@ interface ShirtAssistantProps {
 }
 
 const INITIAL_SUGGESTIONS = [
-  'Es para uso personal',
-  'Es para un regalo',
-  'Me gusta Ferrari o Red Bull',
-  'Quiero diseño personalizado ($75.000)',
+  'Camiseta F1 ($70.000)',
+  'Buzo Deportivo o Burda',
+  'Polo Polux ($74.900)',
+  'Diseño personalizado ($75.000)',
 ];
 
 const INITIAL_MESSAGE: ChatMessage = {
   id: 'welcome',
   role: 'assistant',
   content:
-    "¡Hola! Soy el asesor de Q'Parche. Te ayudo a encontrar tu camiseta ideal según tu estilo, talla y presupuesto. Para empezar: ¿es para uso personal o regalo, y qué escudería de F1 o estilo te llama más la atención?",
+    "¡Hola! Soy el asesor de Q'Parche (Motorsport & Sportswear). Te ayudo a elegir entre camisetas F1, buzos o polos Polux según tu escudería, talla y presupuesto. Para empezar: ¿qué tipo de prenda y escudería buscas?",
 };
 
 const MAX_INPUT_CHARS = 600;

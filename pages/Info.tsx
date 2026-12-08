@@ -58,24 +58,32 @@ const Info: React.FC = () => {
             </ul>
           </div>
 
-          {/* Times */}
+          {/* Times & Collections */}
           <div className="bg-white p-7 sm:p-9 rounded-3xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
             <div className="w-12 h-12 bg-red-50 rounded-2xl flex items-center justify-center mb-6 text-[#E10600] border border-red-200">
               <Clock className="w-6 h-6" />
             </div>
             <h2 className="text-2xl sm:text-3xl font-display font-extrabold text-slate-900 mb-4 uppercase italic tracking-tight">
-              Tiempos de confección
+              Tiempos y Precios
             </h2>
             <p className="text-slate-600 text-sm sm:text-base mb-5 leading-relaxed">
-              No manejamos inventario acumulado; cada camiseta se confecciona bajo pedido especialmente para ti.
+              No manejamos inventario acumulado; cada prenda se confecciona bajo pedido especialmente para ti.
             </p>
             <ul className="space-y-3 text-slate-700 text-sm sm:text-base">
-              <li className="flex items-center justify-between py-2.5 border-b border-slate-100">
-                <span className="font-bold text-slate-900">Diseños Catálogo F1</span>
+              <li className="flex items-center justify-between py-2 border-b border-slate-100 gap-2">
+                <span className="font-bold text-slate-900">Camisetas F1 ($70.000 COP)</span>
                 <span className="font-semibold text-slate-600 tabular-nums">2 a 3 días hábiles</span>
               </li>
-              <li className="flex items-center justify-between py-2.5">
-                <span className="font-bold text-slate-900">Diseños Personalizados</span>
+              <li className="flex items-center justify-between py-2 border-b border-slate-100 gap-2">
+                <span className="font-bold text-slate-900">Buzo deportivo ($84.900) / Burda ($99.900)</span>
+                <span className="font-semibold text-slate-600 tabular-nums">Bajo pedido</span>
+              </li>
+              <li className="flex items-center justify-between py-2 border-b border-slate-100 gap-2">
+                <span className="font-bold text-slate-900">Polo Polux ($74.900 COP)</span>
+                <span className="font-semibold text-slate-600 tabular-nums">Bajo pedido</span>
+              </li>
+              <li className="flex items-center justify-between py-2 gap-2">
+                <span className="font-bold text-slate-900">Diseño Propio ($75.000 COP)</span>
                 <span className="font-semibold text-slate-600 tabular-nums">3 a 5 días hábiles</span>
               </li>
             </ul>
@@ -94,7 +102,7 @@ const Info: React.FC = () => {
             </p>
             <div className="space-y-3 text-sm sm:text-base text-slate-600 leading-relaxed">
               <p>
-                <strong className="text-slate-900">Modelos F1 con reserva 50 / 50:</strong> reservas con el 50 % para iniciar confección y pagas el 50 % restante al recibir.
+                <strong className="text-slate-900">Reserva 50 / 50:</strong> reservas con el 50 % para iniciar confección en camisetas F1, buzos o polos Polux y pagas el 50 % restante al recibir.
               </p>
               <p>
                 <strong className="text-slate-900">Diseños propios ($75.000 COP):</strong> 50 % de anticipo al aprobar el diseño y saldo al finalizar antes de entregar o despachar.

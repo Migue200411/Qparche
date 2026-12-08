@@ -86,7 +86,7 @@ export const ASSISTANT_RESPONSE_SCHEMA = {
       type: Type.ARRAY,
       items: { type: Type.STRING },
       description:
-        'Lista de IDs reales del catálogo ("f1" a "f15" o "custom-design") recomendados en este turno.',
+        'Lista de IDs reales del catálogo ("f1"-"f15", "buzo-ferrari", "buzo-mercedes", "buzo-mclaren", "buzo-redbull", "buzo-cadillac", "polo-ferrari", "polo-mercedes", "polo-mclaren", "polo-redbull", "polo-cadillac", o "custom-design") recomendados en este turno.',
     },
     collectedPreferences: {
       type: Type.OBJECT,
