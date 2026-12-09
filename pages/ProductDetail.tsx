@@ -341,7 +341,7 @@ const ProductDetail: React.FC = () => {
                       })}
                     </div>
                     <p className="mt-2.5 text-[11px] text-slate-500 font-medium">
-                      Ambos comparten el mismo diseño gráfico y silueta hoodie; varían según la modalidad elegida.
+                      Ambos comparten el mismo diseño gráfico en buzo base sin capucha (cuello redondo). Capucha opcional con costo adicional.
                     </p>
                   </div>
                 )}

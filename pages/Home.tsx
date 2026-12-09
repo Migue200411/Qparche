@@ -294,7 +294,7 @@ const Home: React.FC<HomeProps> = ({ onOpenAssistant }) => {
             >
               <div className="aspect-[4/5] relative overflow-hidden bg-slate-100">
                 <img
-                  src="/images/collections/buzo-ferrari-modelo.jpg"
+                  src="/images/collections/buzo-ferrari-modelo.jpg?v=2"
                   alt="Buzos deportivos y Buzos Burda Motorsport"
                   loading="lazy"
                   className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"

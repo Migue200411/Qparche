@@ -154,7 +154,7 @@ const GarmentProductCard: React.FC<GarmentProductCardProps> = ({ product }) => {
               })}
             </div>
             <p className="mt-1.5 text-[10px] text-slate-500 font-medium">
-              Misma gráfica y corte hoodie; elige el acabado al pedir.
+              Buzo base sin capucha (cuello redondo). Capucha opcional con costo adicional.
             </p>
           </div>
         )}

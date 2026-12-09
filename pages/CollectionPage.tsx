@@ -118,7 +118,7 @@ const CollectionPage: React.FC<CollectionPageProps> = ({ collection, onOpenAssis
                 </p>
                 <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
                   {isBuzos
-                    ? 'Buzo deportivo ($84.900 COP) y Buzo Burda ($99.900 COP) comparten el mismo diseño gráfico y silueta hoodie; elige la modalidad y tu talla antes de pedir.'
+                    ? 'Buzo deportivo ($84.900 COP) y Buzo Burda ($99.900 COP) se confeccionan como buzo base sin capucha (cuello redondo); elige modalidad y talla antes de pedir. Capucha opcional con costo adicional.'
                     : 'Todas las referencias Polo Polux ($74.900 COP) cuentan con cuello clásico con botonadura y confección bajo pedido en 2 a 3 días hábiles.'}
                 </p>
               </div>
