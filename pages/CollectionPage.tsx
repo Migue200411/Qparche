@@ -117,7 +117,9 @@ const CollectionPage: React.FC<CollectionPageProps> = ({ collection, onOpenAssis
                   Confección bajo pedido en tallas S, M, L, XL y XXL
                 </p>
                 <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
-                  En las referencias señaladas con &ldquo;Diseño de referencia&rdquo; mostramos el arte base oficial del diseño mientras completamos la sesión fotográfica de prenda terminada.
+                  {isBuzos
+                    ? 'Buzo deportivo ($84.900 COP) y Buzo Burda ($99.900 COP) comparten el mismo diseño gráfico y silueta hoodie; elige la modalidad y tu talla antes de pedir.'
+                    : 'Todas las referencias Polo Polux ($74.900 COP) cuentan con cuello clásico con botonadura y confección bajo pedido en 2 a 3 días hábiles.'}
                 </p>
               </div>
             </div>
@@ -126,9 +128,9 @@ const CollectionPage: React.FC<CollectionPageProps> = ({ collection, onOpenAssis
               <button
                 type="button"
                 onClick={onOpenAssistant}
-                className="w-full md:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-[#111111] hover:bg-[#E10600] text-white text-xs font-extrabold uppercase italic tracking-wider transition-colors inline-flex items-center justify-center gap-2 shrink-0 whitespace-nowrap"
+                className="group cursor-pointer w-full md:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-[#111111] hover:bg-[#E10600] hover:-translate-y-0.5 text-white text-xs font-extrabold uppercase italic tracking-wider transition-all inline-flex items-center justify-center gap-2 shrink-0 whitespace-nowrap"
               >
-                <Sparkles className="w-4 h-4 text-[#E10600]" />
+                <Sparkles className="w-4 h-4 text-[#E10600] group-hover:text-white transition-colors" />
                 Consultar con Asesor IA
               </button>
             )}

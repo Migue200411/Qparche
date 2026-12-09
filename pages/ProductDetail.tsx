@@ -207,7 +207,11 @@ const ProductDetail: React.FC = () => {
                 <img
                   src={currentGalleryItem.src}
                   alt={`${product.name} — ${currentGalleryItem.label}`}
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                  referrerPolicy="no-referrer"
+                  className={`w-full h-full object-cover ${
+                    currentGalleryItem.focalClass ||
+                    'transition-transform duration-500 group-hover:scale-[1.03]'
+                  }`}
                 />
                 <div className="absolute top-3 left-3 bg-[#111111]/90 text-white px-3 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider">
                   {currentGalleryItem.label}
@@ -245,17 +249,12 @@ const ProductDetail: React.FC = () => {
                       <img
                         src={g.src}
                         alt={g.label}
-                        className="w-full h-full object-cover"
+                        referrerPolicy="no-referrer"
+                        className={`w-full h-full object-cover ${g.focalClass || ''}`}
                       />
                     </button>
                   ))}
                 </div>
-              )}
-
-              {product.isReferenceArtOnly && (
-                <p className="mt-4 text-xs text-slate-600 bg-white p-3.5 rounded-xl border border-slate-200">
-                  <strong>Nota visual:</strong> mostramos el arte gráfico de referencia de esta escudería mientras incorporamos la foto de prenda terminada. Confirmamos cada detalle contigo por WhatsApp.
-                </p>
               )}
             </div>
 
@@ -276,15 +275,16 @@ const ProductDetail: React.FC = () => {
                   {product.name}
                 </h1>
 
-                <div className="flex items-baseline gap-3 mb-4 pb-4 border-b border-slate-200">
+                <div className="flex flex-wrap items-baseline gap-3 mb-4 pb-4 border-b border-slate-200">
                   <span className="text-3xl sm:text-4xl font-extrabold text-[#111111] tabular-nums">
-                    ${activePrice.toLocaleString('es-CO')} COP
+                    {hasModalities && !selectedOption ? 'Desde ' : ''}$
+                    {activePrice.toLocaleString('es-CO')} COP
                   </span>
                   <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
                     {selectedOption
                       ? selectedOption.garmentTypeName
                       : hasModalities
-                      ? 'Desde $84.900 · Burda $99.900'
+                      ? 'Deportivo $84.900 · Burda $99.900'
                       : product.garmentTypeLabel}
                   </span>
                 </div>
@@ -340,6 +340,9 @@ const ProductDetail: React.FC = () => {
                         );
                       })}
                     </div>
+                    <p className="mt-2.5 text-[11px] text-slate-500 font-medium">
+                      Ambos comparten el mismo diseño gráfico y silueta hoodie; varían según la modalidad elegida.
+                    </p>
                   </div>
                 )}
 
@@ -461,7 +464,8 @@ const ProductDetail: React.FC = () => {
                     </p>
                     <p className="text-xs font-extrabold text-[#E10600] tabular-nums mt-1 inline-flex items-center gap-1">
                       <Check className="w-3.5 h-3.5" />
-                      ${rel.price.toLocaleString('es-CO')} COP
+                      {rel.options && rel.options.length > 0 ? 'Desde ' : ''}$
+                      {rel.price.toLocaleString('es-CO')} COP
                     </p>
                   </div>
                 </Link>

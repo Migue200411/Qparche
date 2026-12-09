@@ -64,7 +64,7 @@ const F1QuickConfigurator: React.FC = () => {
               <img
                 src={selectedProduct.image}
                 alt={selectedProduct.name}
-                className="w-full h-full object-cover"
+                className="w-full h-full object-cover object-top"
               />
               {/* Live custom dorsal preview strip */}
               {(customName.trim() || customNumber.trim()) && (

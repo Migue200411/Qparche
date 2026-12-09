@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { MessageCircle, ArrowUpRight, AlertCircle, Image as ImageIcon } from 'lucide-react';
+import { MessageCircle, ArrowUpRight, AlertCircle } from 'lucide-react';
 import { ShirtSize, StoreProduct } from '../types';
 import { buildWhatsappOrderUrl } from '../data/collectionsData';
 import SizeSelector from './SizeSelector';
@@ -24,6 +24,7 @@ const GarmentProductCard: React.FC<GarmentProductCardProps> = ({ product }) => {
     : null;
 
   const displayPrice = selectedOption ? selectedOption.price : product.price;
+  const pricePrefix = hasModalities && !selectedOption ? 'Desde ' : '';
 
   const openViewer = (src: string) => {
     const idx = product.gallery.findIndex((g) => g.src === src);
@@ -67,20 +68,14 @@ const GarmentProductCard: React.FC<GarmentProductCardProps> = ({ product }) => {
           images={product.gallery}
           alt={product.name}
           price={displayPrice}
+          pricePrefix={pricePrefix}
           teamColor={product.accentColor}
           onExpand={openViewer}
         />
 
-        {product.isReferenceArtOnly ? (
-          <div className="absolute top-3 left-3 z-10 bg-[#111111]/90 text-white px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider inline-flex items-center gap-1.5 shadow-sm pointer-events-none">
-            <ImageIcon className="w-3 h-3 text-[#E10600]" />
-            Diseño de referencia
-          </div>
-        ) : product.hasConceptualVisual ? (
-          <div className="absolute top-3 left-3 z-10 bg-[#111111]/85 text-white px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider pointer-events-none shadow-sm">
-            Prenda bajo pedido
-          </div>
-        ) : null}
+        <div className="absolute top-3 left-3 z-10 bg-[#111111]/88 text-white px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider pointer-events-none shadow-sm">
+          Bajo pedido
+        </div>
       </div>
 
       <ImageViewer
@@ -158,6 +153,9 @@ const GarmentProductCard: React.FC<GarmentProductCardProps> = ({ product }) => {
                 );
               })}
             </div>
+            <p className="mt-1.5 text-[10px] text-slate-500 font-medium">
+              Misma gráfica y corte hoodie; elige el acabado al pedir.
+            </p>
           </div>
         )}
 

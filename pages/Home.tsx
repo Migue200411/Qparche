@@ -16,6 +16,7 @@ import ShirtAssistant from '../components/ShirtAssistant';
 import F1QuickConfigurator from '../components/F1QuickConfigurator';
 import {
   BUZO_STORE_PRODUCTS,
+  COMMERCIAL_TRUST_CONFIG,
   F1_STORE_PRODUCTS,
   FIVE_LAUNCH_TEAMS,
   POLO_STORE_PRODUCTS,
@@ -163,34 +164,68 @@ const Home: React.FC<HomeProps> = ({ onOpenAssistant }) => {
 
             {/* Right Editorial Motorsport Visual */}
             <div className="lg:col-span-6">
-              <div className="relative rounded-3xl overflow-hidden border border-white/15 bg-slate-900 shadow-[0_28px_70px_rgba(0,0,0,0.45)]">
+              <div className="group relative rounded-3xl overflow-hidden border border-white/15 bg-[#161616] shadow-[0_28px_70px_rgba(0,0,0,0.45)] transition-all duration-500 hover:border-[#E10600]/60 hover:shadow-[0_32px_80px_rgba(225,6,0,0.22)]">
                 <div className="h-1.5 w-full bg-[#E10600]" />
-                <div className="aspect-[4/3] overflow-hidden relative">
+                <div className="aspect-[16/9] overflow-hidden relative bg-[#111111]">
                   <img
-                    src="/images/collections/hero-editorial.jpg"
+                    src="/assets/aistudio/image_f228029d.png"
                     alt="Moda Motorsport & Sportswear Q'Parche"
-                    className="w-full h-full object-cover"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105 will-change-transform"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#111111]/85 via-transparent to-transparent" />
-                  <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6 flex items-end justify-between gap-4">
-                    <div>
-                      <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#E10600] mb-1">
-                        Colección 2026
-                      </p>
-                      <p className="font-display font-extrabold text-xl sm:text-2xl uppercase italic text-white leading-none">
-                        Pista &amp; Streetwear bajo pedido
-                      </p>
-                    </div>
-                    <Link
-                      to="/buzos"
-                      className="min-h-[40px] px-4 py-2 rounded-xl bg-white/95 hover:bg-white text-[#111111] text-xs font-extrabold uppercase tracking-wider whitespace-nowrap inline-flex items-center gap-1.5 transition-colors"
-                    >
-                      Nuevo Drop
-                      <ArrowRight className="w-3.5 h-3.5 text-[#E10600]" />
-                    </Link>
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#161616] via-[#161616]/35 to-transparent" />
+                </div>
+                <div className="px-5 py-4 sm:px-6 sm:py-5 bg-[#161616] border-t border-white/10 flex items-center justify-between gap-4">
+                  <div>
+                    <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#E10600] mb-1">
+                      Colección 2026
+                    </p>
+                    <p className="font-display font-extrabold text-xl sm:text-2xl uppercase italic text-white leading-none">
+                      Pista &amp; Streetwear bajo pedido
+                    </p>
                   </div>
+                  <Link
+                    to="/buzos"
+                    className="group/btn min-h-[40px] px-4 py-2 rounded-xl bg-white/95 hover:bg-[#E10600] text-[#111111] hover:text-white text-xs font-extrabold uppercase tracking-wider whitespace-nowrap inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+                  >
+                    Nuevo Drop
+                    <ArrowRight className="w-3.5 h-3.5 text-[#E10600] group-hover/btn:text-white transition-colors" />
+                  </Link>
                 </div>
               </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ══════════════════════════════════════════════════════
+          INDICADOR DE CONFIANZA COMERCIAL
+      ══════════════════════════════════════════════════════ */}
+      <section className="bg-slate-50 border-b border-slate-200 py-5 sm:py-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              {COMMERCIAL_TRUST_CONFIG.salesMilestone.confirmedByAdmin && (
+                <p className="font-display font-extrabold text-lg sm:text-xl uppercase italic tracking-tight text-[#111111] tabular-nums">
+                  {COMMERCIAL_TRUST_CONFIG.salesMilestone.label}
+                </p>
+              )}
+              <span className="hidden sm:inline text-slate-300" aria-hidden="true">·</span>
+              <p className="text-xs sm:text-sm font-bold text-slate-600">
+                {COMMERCIAL_TRUST_CONFIG.headline}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+              {COMMERCIAL_TRUST_CONFIG.pillars.map((pillar) => (
+                <div
+                  key={pillar}
+                  className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-700"
+                >
+                  <CheckCircle2 className="w-4 h-4 text-[#E10600] shrink-0" />
+                  <span>{pillar}</span>
+                </div>
+              ))}
             </div>
           </div>
         </div>
@@ -223,10 +258,10 @@ const Home: React.FC<HomeProps> = ({ onOpenAssistant }) => {
             >
               <div className="aspect-[4/5] relative overflow-hidden bg-white">
                 <img
-                  src="/images/f1/cadillac-gold-frontal.png"
+                  src="/images/f1/cadillac-gold-frontal.jpg?v=2"
                   alt="Camisetas F1 personalizadas Q Parche"
                   loading="lazy"
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
                 />
                 <div className="absolute top-3 right-3 bg-[#111111] text-white px-3 py-1 rounded-lg text-xs font-extrabold tabular-nums">
                   $70.000 COP
@@ -259,10 +294,10 @@ const Home: React.FC<HomeProps> = ({ onOpenAssistant }) => {
             >
               <div className="aspect-[4/5] relative overflow-hidden bg-slate-100">
                 <img
-                  src="/images/collections/buzo-ferrari.jpg"
+                  src="/images/collections/buzo-ferrari-modelo.jpg"
                   alt="Buzos deportivos y Buzos Burda Motorsport"
                   loading="lazy"
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
                 />
                 <div className="absolute top-3 right-3 bg-[#E10600] text-white px-3 py-1 rounded-lg text-xs font-extrabold tabular-nums">
                   Desde $84.900 COP
@@ -295,10 +330,10 @@ const Home: React.FC<HomeProps> = ({ onOpenAssistant }) => {
             >
               <div className="aspect-[4/5] relative overflow-hidden bg-slate-100">
                 <img
-                  src="/images/collections/polo-mercedes.jpg"
+                  src="/images/collections/polo-mercedes-modelo.jpg"
                   alt="Polos Polux Motorsport Q Parche"
                   loading="lazy"
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
                 />
                 <div className="absolute top-3 right-3 bg-[#111111] text-white px-3 py-1 rounded-lg text-xs font-extrabold tabular-nums">
                   $74.900 COP
@@ -362,7 +397,7 @@ const Home: React.FC<HomeProps> = ({ onOpenAssistant }) => {
                     src={prod.image}
                     alt={prod.name}
                     loading="lazy"
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
                   />
                   {prod.badge && (
                     <div className="absolute top-3 left-3 bg-white/95 px-2.5 py-1 rounded-md border border-slate-200 text-[10px] font-extrabold uppercase tracking-wider text-[#111111]">
@@ -448,7 +483,7 @@ const Home: React.FC<HomeProps> = ({ onOpenAssistant }) => {
                     src={item.image}
                     alt={item.name}
                     loading="lazy"
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
                   />
                   <div
                     className="absolute bottom-0 inset-x-0 h-1"
@@ -528,7 +563,7 @@ const Home: React.FC<HomeProps> = ({ onOpenAssistant }) => {
                 <button
                   type="button"
                   onClick={onOpenAssistant}
-                  className="sm:hidden min-h-[44px] px-4 py-2.5 rounded-xl bg-[#E10600] text-white text-xs font-extrabold uppercase tracking-wider inline-flex items-center justify-center gap-2"
+                  className="sm:hidden min-h-[44px] px-4 py-2.5 rounded-xl bg-[#E10600] hover:bg-red-700 text-white text-xs font-extrabold uppercase tracking-wider inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
                 >
                   <Sparkles className="w-4 h-4" />
                   Abrir asesor completo

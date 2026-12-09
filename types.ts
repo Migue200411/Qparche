@@ -25,6 +25,7 @@ export type BuzoModality = 'deportivo' | 'burda';
 export interface GalleryImage {
   src: string;
   label: string;
+  focalClass?: string;
 }
 
 export interface Product {

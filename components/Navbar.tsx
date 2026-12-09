@@ -77,9 +77,9 @@ const Navbar: React.FC<NavbarProps> = ({ onOpenAssistant }) => {
               <button
                 type="button"
                 onClick={onOpenAssistant}
-                className="px-3.5 py-2.5 rounded-xl text-xs font-extrabold tracking-wide uppercase whitespace-nowrap text-white bg-[#111111] hover:bg-[#E10600] transition-colors inline-flex items-center gap-1.5 shadow-sm"
+                className="group cursor-pointer px-3.5 py-2.5 rounded-xl text-xs font-extrabold tracking-wide uppercase whitespace-nowrap text-white bg-[#111111] hover:bg-[#E10600] hover:-translate-y-0.5 transition-all duration-200 inline-flex items-center gap-1.5 shadow-sm"
               >
-                <Sparkles className="w-4 h-4 text-[#E10600] shrink-0" />
+                <Sparkles className="w-4 h-4 text-[#E10600] group-hover:text-white transition-colors shrink-0" />
                 Asesor IA
               </button>
             )}
@@ -100,9 +100,9 @@ const Navbar: React.FC<NavbarProps> = ({ onOpenAssistant }) => {
               <button
                 type="button"
                 onClick={onOpenAssistant}
-                className="min-h-[44px] px-3 py-2 rounded-xl bg-[#111111] hover:bg-[#E10600] text-white text-xs font-extrabold uppercase tracking-wide whitespace-nowrap inline-flex items-center gap-1.5 shadow-sm active:scale-95 transition-all"
+                className="group cursor-pointer min-h-[44px] px-3 py-2 rounded-xl bg-[#111111] hover:bg-[#E10600] text-white text-xs font-extrabold uppercase tracking-wide whitespace-nowrap inline-flex items-center gap-1.5 shadow-sm active:scale-95 transition-all"
               >
-                <Sparkles className="w-3.5 h-3.5 text-[#E10600] shrink-0" />
+                <Sparkles className="w-3.5 h-3.5 text-[#E10600] group-hover:text-white transition-colors shrink-0" />
                 Asesor IA
               </button>
             )}
@@ -146,7 +146,7 @@ const Navbar: React.FC<NavbarProps> = ({ onOpenAssistant }) => {
                   setIsOpen(false);
                   onOpenAssistant();
                 }}
-                className="w-full min-h-[48px] px-4 py-3 rounded-xl text-sm font-extrabold text-[#111111] bg-slate-100 hover:bg-red-50 border border-slate-200 transition-colors uppercase tracking-wide inline-flex items-center justify-center gap-2"
+                className="cursor-pointer w-full min-h-[48px] px-4 py-3 rounded-xl text-sm font-extrabold text-[#111111] bg-slate-100 hover:bg-red-50 border border-slate-200 transition-colors uppercase tracking-wide inline-flex items-center justify-center gap-2"
               >
                 <Sparkles className="w-4 h-4 text-[#E10600]" />
                 Asesor Comercial IA

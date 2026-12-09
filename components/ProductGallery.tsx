@@ -6,6 +6,7 @@ interface ProductGalleryProps {
   images: GalleryImage[];
   alt: string;
   price: number;
+  pricePrefix?: string;
   teamColor?: string;
   onExpand: (src: string) => void;
 }
@@ -14,6 +15,7 @@ const ProductGallery: React.FC<ProductGalleryProps> = ({
   images,
   alt,
   price,
+  pricePrefix = '',
   teamColor,
   onExpand,
 }) => {
@@ -46,6 +48,7 @@ const ProductGallery: React.FC<ProductGalleryProps> = ({
   );
 
   const active = images[activeIdx] ?? images[0];
+  const formattedPrice = `${pricePrefix}$${price.toLocaleString('es-CO')} COP`;
 
   return (
     <>
@@ -66,9 +69,10 @@ const ProductGallery: React.FC<ProductGalleryProps> = ({
               <img
                 src={img.src}
                 alt={`${alt} — ${img.label}`}
+                referrerPolicy="no-referrer"
                 onError={handleImgError}
                 loading={i === 0 ? 'eager' : 'lazy'}
-                className="w-full h-full object-cover"
+                className={`w-full h-full object-cover ${img.focalClass || 'object-top'}`}
                 draggable={false}
               />
             </div>
@@ -76,29 +80,41 @@ const ProductGallery: React.FC<ProductGalleryProps> = ({
         </div>
 
         {/* Price tag */}
-        <div className="absolute top-3 right-3 bg-white/95 backdrop-blur-sm text-slate-900 border border-slate-200/80 font-extrabold px-3 py-1 rounded-lg text-xs shadow-sm pointer-events-none tabular-nums">
-          ${price.toLocaleString('es-CO')} COP
+        <div className="absolute top-3 right-3 bg-white/95 backdrop-blur-sm text-[#111111] border border-slate-200/80 font-extrabold px-3 py-1 rounded-lg text-xs shadow-sm pointer-events-none tabular-nums">
+          {formattedPrice}
         </div>
 
-        {/* Dot indicators */}
+        {/* Mobile Thumbnail Strip & Dots */}
         {images.length > 1 && (
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-1.5 z-10 bg-white/85 backdrop-blur-sm px-2.5 py-1.5 rounded-full border border-slate-200/70 shadow-sm">
+          <div className="flex items-center gap-2 px-3 py-2 bg-white border-t border-slate-100">
             {images.map((img, i) => (
               <button
                 key={i}
                 type="button"
                 onClick={() => goTo(i)}
-                aria-label={img.label}
-                className={`h-1.5 rounded-full transition-all duration-300 ${
-                  i === activeIdx ? 'w-5 bg-[#E10600]' : 'w-1.5 bg-slate-400/70'
+                aria-label={`Ver ${img.label}`}
+                className={`flex-1 aspect-[3/4] overflow-hidden rounded-lg border-2 transition-all duration-200 bg-slate-50 focus:outline-none ${
+                  i === activeIdx
+                    ? 'opacity-100 shadow-sm border-[#E10600]'
+                    : 'border-slate-200 opacity-65 hover:opacity-100'
                 }`}
-              />
+              >
+                <img
+                  src={img.src}
+                  alt={img.label}
+                  referrerPolicy="no-referrer"
+                  onError={handleImgError}
+                  loading="lazy"
+                  className={`w-full h-full object-cover ${img.focalClass || 'object-top'}`}
+                  draggable={false}
+                />
+              </button>
             ))}
           </div>
         )}
 
         {teamColor && (
-          <div className="absolute bottom-0 left-0 right-0 h-1" style={{ backgroundColor: teamColor }} />
+          <div className="h-1 w-full" style={{ backgroundColor: teamColor }} />
         )}
       </div>
 
@@ -112,9 +128,12 @@ const ProductGallery: React.FC<ProductGalleryProps> = ({
             key={activeIdx}
             src={active.src}
             alt={`${alt} — ${active.label}`}
+            referrerPolicy="no-referrer"
             onError={handleImgError}
             loading="lazy"
-            className="w-full h-full object-cover animate-gallery-fade transition-transform duration-500 group-hover:scale-[1.03]"
+            className={`w-full h-full object-cover animate-gallery-fade transition-transform duration-500 ${
+              active.focalClass ? active.focalClass : 'object-top group-hover:scale-[1.03]'
+            }`}
             draggable={false}
           />
 
@@ -124,12 +143,12 @@ const ProductGallery: React.FC<ProductGalleryProps> = ({
             </div>
           </div>
 
-          <div className="absolute bottom-4 left-3 bg-white/95 backdrop-blur-sm text-slate-800 border border-slate-200/80 text-[10px] font-bold px-2.5 py-1 rounded-md opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none shadow-sm">
+          <div className="absolute bottom-4 left-3 bg-white/95 backdrop-blur-sm text-[#111111] border border-slate-200/80 text-[10px] font-bold px-2.5 py-1 rounded-md opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none shadow-sm">
             {active.label}
           </div>
 
-          <div className="absolute top-3 right-3 bg-white/95 backdrop-blur-sm text-slate-900 border border-slate-200/80 font-extrabold px-3 py-1 rounded-lg text-xs shadow-sm pointer-events-none tabular-nums">
-            ${price.toLocaleString('es-CO')} COP
+          <div className="absolute top-3 right-3 bg-white/95 backdrop-blur-sm text-[#111111] border border-slate-200/80 font-extrabold px-3 py-1 rounded-lg text-xs shadow-sm pointer-events-none tabular-nums">
+            {formattedPrice}
           </div>
 
           {teamColor && (
@@ -155,9 +174,10 @@ const ProductGallery: React.FC<ProductGalleryProps> = ({
                 <img
                   src={img.src}
                   alt={img.label}
+                  referrerPolicy="no-referrer"
                   onError={handleImgError}
                   loading="lazy"
-                  className="w-full h-full object-cover"
+                  className={`w-full h-full object-cover ${img.focalClass || 'object-top'}`}
                   draggable={false}
                 />
               </button>

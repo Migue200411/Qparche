@@ -162,7 +162,7 @@ const Catalog: React.FC<CatalogProps> = ({ category, subset, onOpenAssistant }) 
             <button
               type="button"
               onClick={onOpenAssistant}
-              className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-[#E10600] hover:bg-red-700 text-white text-xs font-extrabold uppercase italic tracking-wider transition-colors shrink-0 whitespace-nowrap shadow-sm"
+              className="cursor-pointer w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-[#E10600] hover:bg-red-700 hover:-translate-y-0.5 text-white text-xs font-extrabold uppercase italic tracking-wider transition-all shrink-0 whitespace-nowrap shadow-sm"
             >
               Encuentra tu camiseta con IA
             </button>
