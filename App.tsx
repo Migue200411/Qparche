@@ -143,9 +143,11 @@ const AppShell: React.FC = () => {
     if (typeof window !== 'undefined') {
       const canonicalHref = `${window.location.origin}${normalizedPath}`;
       upsertMetaTag('property', 'og:url', canonicalHref);
-      if (matchedProduct) {
-        upsertMetaTag('property', 'og:image', `${window.location.origin}${matchedProduct.image}`);
-      }
+      const socialImageHref = matchedProduct
+        ? `${window.location.origin}${matchedProduct.image}`
+        : `${window.location.origin}/images/collections/og-qparche-inicio.jpg`;
+      upsertMetaTag('property', 'og:image', socialImageHref);
+      upsertMetaTag('name', 'twitter:image', socialImageHref);
       let canonicalLink = document.querySelector('link[rel="canonical"]');
       if (!canonicalLink) {
         canonicalLink = document.createElement('link');
