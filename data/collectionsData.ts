@@ -71,7 +71,7 @@ export const F1_STORE_PRODUCTS: StoreProduct[] = f1Products.map((p) => {
       ? 'mercedes'
       : p.id === 'f5'
       ? 'mclaren'
-      : p.id === 'f7'
+      : p.id === 'f7' || p.id === 'f16'
       ? 'redbull'
       : p.id === 'f11' || p.id === 'f15'
       ? 'cadillac'
@@ -102,6 +102,8 @@ export const F1_STORE_PRODUCTS: StoreProduct[] = f1Products.map((p) => {
         ? 'White Edition'
         : p.id === 'f14'
         ? '2026 HP'
+        : p.id === 'f16'
+        ? 'Blue Edition'
         : p.id === 'f7'
         ? 'Favorita'
         : undefined,

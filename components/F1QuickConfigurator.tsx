@@ -108,7 +108,7 @@ const F1QuickConfigurator: React.FC = () => {
                 htmlFor="f1-config-select"
                 className="block text-xs font-extrabold uppercase tracking-[0.16em] text-[#111111] mb-2.5"
               >
-                1. Selecciona diseño F1 (15 modelos disponibles)
+                1. Selecciona diseño F1 (16 modelos disponibles)
               </label>
               <select
                 id="f1-config-select"

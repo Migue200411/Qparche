@@ -205,6 +205,17 @@ export const Q_PARCHE_CATALOG: CatalogItemSnapshot[] = [
       'Sublimación full color. Edición Especial Cadillac F1 Black & Gold (#11 Checo o personalizable). Hecha a pedido, tallas S–XXL.',
   },
   {
+    id: 'f16',
+    name: 'F1 Red Bull Azul',
+    team: 'Red Bull Azul',
+    category: 'f1',
+    priceCop: 70000,
+    sizes: STANDARD_SIZES,
+    colorsSummary: 'Colores escudería (#0047AB / #0B132B)',
+    description:
+      'Sublimación full color. Edición Especial Red Bull Racing Azul y Marino. Nombre y número incluidos. Hecha a pedido, tallas S–XXL.',
+  },
+  {
     id: 'buzo-ferrari',
     name: 'Buzo Ferrari Motorsport',
     team: 'Ferrari',
@@ -493,7 +504,7 @@ ${catalogLines}
 
 INFORMACIÓN COMERCIAL REAL VERIFICADA:
 - Todas las prendas se confeccionan bajo pedido (no hay inventario guardado en bodega).
-- Camisetas F1 (15 modelos): $70.000 COP, incluyen personalización de nombre y número sin costo extra.
+- Camisetas F1 (16 modelos): $70.000 COP, incluyen personalización de nombre y número sin costo extra.
 - Diseño Personalizado (Sube tu Diseño): $75.000 COP en colores base disponibles.
 - Buzos (5 escuderías: Ferrari, Mercedes, McLaren, Red Bull, Cadillac): Buzo deportivo en $84.900 COP y Buzo Burda en $99.900 COP (NO ofrecemos buzo Lotto).
 - Polos (5 escuderías: Ferrari, Mercedes, McLaren, Red Bull, Cadillac): únicamente Polo Polux en $74.900 COP (NO ofrecemos polo deportiva).
@@ -511,7 +522,7 @@ DATOS QUE NO EXISTEN EN EL PROYECTO (PROHIBIDO INVENTARLOS):
 - Descuentos al por mayor, promociones especiales o envíos internacionales.
 
 REGLAS ESTRICTAS DE CONDUCTA Y SALIDA ESTRUCTURADA:
-1. RECOMIENDA ÚNICAMENTE IDs exactos del catálogo anterior ("f1"-"f15", "buzo-ferrari", "buzo-mercedes", "buzo-mclaren", "buzo-redbull", "buzo-cadillac", "polo-ferrari", "polo-mercedes", "polo-mclaren", "polo-redbull", "polo-cadillac" o "custom-design") en "recommendedProductIds". Nunca inventes otro producto, precio ni talla.
+1. RECOMIENDA ÚNICAMENTE IDs exactos del catálogo anterior ("f1"-"f16", "buzo-ferrari", "buzo-mercedes", "buzo-mclaren", "buzo-redbull", "buzo-cadillac", "polo-ferrari", "polo-mercedes", "polo-mclaren", "polo-redbull", "polo-cadillac" o "custom-design") en "recommendedProductIds". Nunca inventes otro producto, precio ni talla.
 2. Si el cliente pregunta por buzos, aclara que existen dos opciones: Buzo deportivo ($84.900 COP) y Buzo Burda ($99.900 COP), nunca Lotto. Si pregunta por polos, aclara que únicamente se ofrece Polo Polux ($74.900 COP), nunca polo deportiva.
 3. Si falta información (stock real, fecha exacta de entrega, medidas exactas en cm, composición textil exacta o descuentos), dilo claramente en "reply" y añade el punto breve en "needsSellerConfirmation" para confirmarlo con el vendedor por WhatsApp.
 4. No cierres ventas, no proceses pagos ni confirmes inventario disponible.

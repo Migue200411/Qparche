@@ -16,6 +16,7 @@ export const teamColors: Record<string, { name: string; primary: string; seconda
     f13: { name: 'Mercedes Blanca', primary: '#00D2BE', secondary: '#ffffff', bgFrom: '#021f1c', bgTo: '#0c3831', glowColor: 'rgba(0,210,190,0.2)' },
     f14: { name: 'Ferrari HP', primary: '#dc2626', secondary: '#ffffff', bgFrom: '#1c0505', bgTo: '#450a0a', glowColor: 'rgba(220,38,38,0.18)' },
     f15: { name: 'Cadillac Gold', primary: '#D4AF37', secondary: '#000000', bgFrom: '#141108', bgTo: '#2e250f', glowColor: 'rgba(212,175,55,0.25)' },
+    f16: { name: 'Red Bull Azul', primary: '#0047AB', secondary: '#0B132B', bgFrom: '#050b1c', bgTo: '#0e2a5c', glowColor: 'rgba(0,71,171,0.22)' },
 };
 
 const APPROVED_F1_MODEL_SLUGS = new Set([
@@ -34,6 +35,7 @@ const APPROVED_F1_MODEL_SLUGS = new Set([
     'williams',
     'stake',
     'renault-2004',
+    'redbull-azul',
 ]);
 
 const F1_IMAGE_VERSIONS: Record<string, { frontal: string; trasera: string }> = {
@@ -51,6 +53,7 @@ const F1_IMAGE_VERSIONS: Record<string, { frontal: string; trasera: string }> = 
     williams: { frontal: '?v=2', trasera: '?v=2' },
     stake: { frontal: '?v=2', trasera: '?v=2' },
     'renault-2004': { frontal: '?v=2', trasera: '?v=2' },
+    'redbull-azul': { frontal: '?v=2', trasera: '' },
 };
 
 export const f1Gallery = (teamSlug: string, productImage: string): GalleryImage[] => {
@@ -93,4 +96,5 @@ export const f1Products: Product[] = [
     { id: 'f13', category: 'deportiva', name: 'F1 Mercedes Blanca', price: 70000, image: '/images/f1/mercedes-blanca-frontal.jpg?v=2', gallery: f1Gallery('mercedes-blanca', '/images/f1/mercedes-blanca-producto.jpg'), description: 'Sublimación full color. Edición Especial Mercedes Blanca. Nombre y número incluidos. Hecha a pedido, tallas S–XXL.' },
     { id: 'f14', category: 'deportiva', name: 'F1 Ferrari HP', price: 70000, image: '/images/f1/ferrari-hp-frontal.jpg?v=2', gallery: f1Gallery('ferrari-hp', '/images/f1/ferrari-hp-producto.jpg'), description: 'Sublimación full color. Edición Especial Ferrari HP Roja y Blanca. Nombre y número incluidos. Hecha a pedido, tallas S–XXL.' },
     { id: 'f15', category: 'deportiva', name: 'F1 Cadillac Gold', price: 70000, image: '/images/f1/cadillac-gold-frontal.jpg?v=2', gallery: f1Gallery('cadillac-gold', '/images/f1/cadillac-gold-producto.jpg'), description: 'Sublimación full color. Edición Especial Cadillac F1 Black & Gold (#11 Checo o personalizable). Hecha a pedido, tallas S–XXL.' },
+    { id: 'f16', category: 'deportiva', name: 'F1 Red Bull Azul', price: 70000, image: '/images/f1/redbull-azul-frontal.jpg?v=2', gallery: f1Gallery('redbull-azul', '/assets/aistudio/image_655ea029.png'), description: 'Sublimación full color. Edición Especial Red Bull Racing Azul y Marino. Nombre y número incluidos. Hecha a pedido, tallas S–XXL.' },
 ];

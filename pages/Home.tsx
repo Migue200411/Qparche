@@ -271,7 +271,7 @@ const Home: React.FC<HomeProps> = ({ onOpenAssistant }) => {
               <div className="p-6 flex flex-col flex-1 justify-between bg-white">
                 <div>
                   <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#E10600] block mb-1">
-                    15 modelos · Personalización incluida
+                    16 modelos · Personalización incluida
                   </span>
                   <h3 className="font-display font-extrabold text-2xl text-[#111111] uppercase italic tracking-tight mb-2">
                     Camisetas F1
@@ -380,7 +380,7 @@ const Home: React.FC<HomeProps> = ({ onOpenAssistant }) => {
               to="/camisetas"
               className="inline-flex items-center gap-2 text-xs sm:text-sm font-extrabold uppercase tracking-wider text-[#111111] hover:text-[#E10600] transition-colors"
             >
-              Ver los 15 modelos
+              Ver los 16 modelos
               <ArrowRight className="w-4 h-4 text-[#E10600]" />
             </Link>
           </div>

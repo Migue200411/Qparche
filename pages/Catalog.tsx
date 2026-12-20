@@ -24,6 +24,7 @@ const Catalog: React.FC<CatalogProps> = ({ category, subset, onOpenAssistant }) 
       if (selectedTeam) {
         if (selectedTeam === 'f6') return p.id === 'f6' || p.id === 'f13';
         if (selectedTeam === 'f4') return p.id === 'f4' || p.id === 'f14';
+        if (selectedTeam === 'f7') return p.id === 'f7' || p.id === 'f16';
         if (selectedTeam === 'f11') return p.id === 'f11' || p.id === 'f15';
         return p.id === selectedTeam;
       }

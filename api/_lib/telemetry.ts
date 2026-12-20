@@ -23,6 +23,7 @@ const TEAM_KEYWORD_MAP: Array<{ pattern: RegExp; team: string; productId?: strin
   { pattern: /\bmercedes\b/i, team: 'Mercedes', productId: 'f6' },
   { pattern: /\bcadillac\s*gold\b|\bcheco\b/i, team: 'Cadillac Gold', productId: 'f15' },
   { pattern: /\bcadillac\b/i, team: 'Cadillac', productId: 'f11' },
+  { pattern: /\bred\s*bull\s*azul\b|\bred\s*bull\s*blue\b/i, team: 'Red Bull Azul', productId: 'f16' },
   { pattern: /\bred\s*bull\b/i, team: 'Red Bull', productId: 'f7' },
   { pattern: /\bmclaren\b/i, team: 'McLaren', productId: 'f5' },
   { pattern: /\baston\s*martin\b/i, team: 'Aston Martin', productId: 'f3' },
